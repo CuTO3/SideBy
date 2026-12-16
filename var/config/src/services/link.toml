@@ -1,0 +1,9 @@
+connect_seconds = 10
+heartbeat_seconds = 4
+timeout_seconds = 18
+retries = 8
+max_backoff_seconds = 7
+max_queued_messages = 48
+audio_backlog_bytes = 160000
+video_backlog_bytes = 500000
+resume_backlog_bytes = 65000
