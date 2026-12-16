@@ -1,0 +1,13 @@
+# 服务端默认参数，命令行选项优先
+host = "127.0.0.1"
+port = 28600
+budget = 0
+data = "private"
+max_clients = 64
+max_room_size = 8
+resume_seconds = 75
+auth_timeout = 8
+idle_timeout = 48
+write_timeout = 18
+max_frames_per_second = 140
+max_bytes_per_second = 10485760
