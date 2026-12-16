@@ -1,0 +1,140 @@
+"""原版界面的回环集成。只使用临时配置和合成窗口。"""
+
+import os
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import pytest
+from PySide6.QtWidgets import QApplication
+
+from src.classic.smoke import Driver
+from src.classic.window import Window
+
+
+def test_pair_classic(monkeypatch):
+    """验证原版界面通过 Python 连接、创建、观看、弹幕和返回。"""
+    monkeypatch.delenv("SIDEBY_TOKEN", raising=False)
+    app = QApplication.instance() or QApplication([])
+    app.setQuitOnLastWindowClosed(False)
+    with TemporaryDirectory() as base:
+        folder = Path(base)
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        prog = (
+            [os.environ["SIDEBY_TEST_RELAY"]]
+            if "SIDEBY_TEST_RELAY" in os.environ
+            else [sys.executable, "relay.py"]
+        )
+        server = subprocess.Popen(
+            [*prog, "--data", base, "--host", "127.0.0.1", "--port", str(port)],
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        clients = []
+        try:
+            for _ in range(160):
+                if (folder / "token.txt").exists():
+                    break
+                time.sleep(0.05)
+            token = (folder / "token.txt").read_text(encoding="ascii")
+            for i in range(2):
+                win = Window(folder / str(i))
+                d = Driver(app, win)
+                clients.append(d)
+                win.show()
+                win.bridge.profiles.save(
+                    "", {"host": "127.0.0.1", "port": port, "token": token, "title": "本机联调"}
+                )
+                d.wait("document.body.dataset.page==='desk' && typeof updateTools==='function'")
+                d.run("$('servers').click()")
+                d.wait("$('profiles').querySelectorAll('button').length===3")
+                d.run("$('profiles').querySelector('button:last-child').click()")
+                d.wait("!$('lobby').hidden && remoteID")
+                if not i:
+                    d.run("$('nick').value='小林'; $('create').click()")
+                else:
+                    d.wait("$('rooms').querySelector('button')")
+                    d.run("$('nick').value='小夏'; $('rooms').querySelector('button').click()")
+                d.wait("document.body.classList.contains('inRoom')")
+            a, b = clients
+            a.wait("$('memberCount').textContent==='2'")
+            a.run("$('motion').click()")
+            a.wait("pv.videoWidth>0")
+            a.run("$('start').click()")
+            b.wait("document.querySelector('.person.broadcast')")
+            b.run("document.querySelector('.person.broadcast').click()")
+            b.wait("player.currentTime>0.3")
+            b.run("const v=document.querySelector('.level input');v.value=35;v.oninput()")
+            assert b.run("volumes.get('小林')") == 35
+            b.run("$('say').value='一起看';$('chat').requestSubmit()")
+            a.wait("$('dan').textContent.includes('一起看')")
+            b.run("$('fold').click()")
+            b.wait("document.body.classList.contains('compact')")
+            b.run("$('fold').click()")
+            if os.getenv("SIDEBY_CLASSIC_SCREENSHOT"):
+                b.snap(Path(os.environ["SIDEBY_CLASSIC_SCREENSHOT"]))
+            b.run("document.querySelector('.person:not(.broadcast)').click()")
+            b.wait("!watching && !$('local').hidden")
+            b.run("$('exit').click()")
+            b.wait("!$('lobby').hidden")
+            b.run("$('logout').click()")
+            b.wait("!$('login').hidden")
+        finally:
+            for d in clients:
+                d.close()
+            server.terminate()
+            server.wait(timeout=5)
+
+
+@pytest.mark.skipif(not os.getenv("SIDEBY_WINDOW_TEST"), reason="仅在可显示临时测试图形时运行")
+def test_capture_classic():
+    """启动独立的动态图形窗口，按其 HWND 采集，不读取其他窗口的缩略图。"""
+    app = QApplication.instance() or QApplication([])
+    app.setQuitOnLastWindowClosed(False)
+    script = """
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QApplication,QLabel
+app=QApplication([])
+w=QLabel('Sideby')
+w.setWindowTitle('Sideby Capture Fixture')
+w.resize(640,360)
+w.show()
+print(int(w.winId()),flush=True)
+clock=QTimer()
+clock.timeout.connect(lambda:w.setText(w.text()[-18:]+'+'))
+clock.start(25)
+app.exec()
+"""
+    child = subprocess.Popen([sys.executable, "-c", script], stdout=subprocess.PIPE, text=True)
+    try:
+        handle = int(child.stdout.readline())
+        with TemporaryDirectory() as folder:
+            win = Window(Path(folder))
+            d = Driver(app, win)
+            try:
+                win.show()
+                d.wait("typeof updateTools==='function'")
+                key = f"window:{handle}"
+                assert any(row[0] == key for row in win.bridge.sources.list("window", False))
+                d.run(f"capture(['{key}','本机测试源']);void 0")
+                d.wait("pv.videoWidth>0 && feed")
+                assert not win.bridge.share.encoding
+                d.run("$('start').click()")
+                d.wait("player.currentTime>0.35")
+                d.run("$('pause').click()")
+                d.until(lambda: not win.bridge.share.encoding)
+                d.run("$('pause').click()")
+                d.wait("player.currentTime>0.35")
+                d.run("$('start').click()")
+                d.until(lambda: not win.bridge.share.encoding)
+                d.run("$('endPreview').click()")
+                d.until(lambda: win.bridge.share is None)
+            finally:
+                d.close()
+    finally:
+        child.terminate()
+        child.wait(timeout=6)
