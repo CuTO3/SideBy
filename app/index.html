@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="zh"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self'"><title>CuCl Live</title><link rel="stylesheet" href="style.css"><body>
-<header><strong><i><svg
-  class="lucide lucide-radio"
+<header><strong><img src="logo.svg">CuCl <span>Live</span></strong><span class="build">STUDIO</span><button id="back" title="返回 · Alt + ←"><svg
+  class="lucide lucide-arrow-left"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
   height="24"
@@ -11,12 +11,9 @@
   stroke-linecap="round"
   stroke-linejoin="round"
 >
-  <path d="M16.247 7.761a6 6 0 0 1 0 8.478" />
-  <path d="M19.075 4.933a10 10 0 0 1 0 14.134" />
-  <path d="M4.925 19.067a10 10 0 0 1 0-14.134" />
-  <path d="M7.753 16.239a6 6 0 0 1 0-8.478" />
-  <circle cx="12" cy="12" r="2" />
-</svg></i>CuCl <span>Live</span></strong><div class="grow"></div><small id="network"></small><span id="who"></span><span id="room"></span><button id="copy" hidden><svg
+  <path d="m12 19-7-7 7-7" />
+  <path d="M19 12H5" />
+</svg></button><div class="grow"></div><small id="network"></small><span id="who"></span><span id="room"></span><button id="copy" hidden><svg
   class="lucide lucide-copy"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -61,9 +58,8 @@
   <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />
   <line x1="6" x2="6.01" y1="6" y2="6" />
   <line x1="6" x2="6.01" y1="18" y2="18" />
-</svg> 切换服务器</button></header>
-<div id="welcome"><aside id="landing"><div class="scene"><div class="sun"></div><div class="hill"></div><div class="hill second"></div><div class="hill third"></div><div class="glass"><svg
-  class="lucide lucide-monitor-play"
+</svg> 切换服务器</button><div class="caption"><button id="min" title="最小化"><svg
+  class="lucide lucide-minus"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
   height="24"
@@ -74,13 +70,9 @@
   stroke-linecap="round"
   stroke-linejoin="round"
 >
-  <path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z" />
-  <path d="M12 17v4" />
-  <path d="M8 21h8" />
-  <rect x="2" y="3" width="20" height="14" rx="2" />
-</svg></div></div>
-<h1>同一个房间，<br>看见彼此的游戏。</h1><p>单个窗口或整个屏幕，预览满意再分享。</p><button id="offline"><svg
-  class="lucide lucide-scan-eye"
+  <path d="M5 12h14" />
+</svg></button><button id="max" title="最大化"><svg
+  class="lucide lucide-square"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
   height="24"
@@ -91,22 +83,43 @@
   stroke-linecap="round"
   stroke-linejoin="round"
 >
-  <path d="M3 7V5a2 2 0 0 1 2-2h2" />
-  <path d="M17 3h2a2 2 0 0 1 2 2v2" />
-  <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
-  <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
-  <circle cx="12" cy="12" r="1" />
-  <path d="M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0" />
-</svg> 仅在本机预览</button></aside><aside id="directory" hidden><div class="row"><h2 class="grow">服务器房间</h2><small id="roomCount"></small><button id="reloadRooms">刷新</button></div><div id="rooms">正在获取房间列表…</div></aside>
-<div class="forms"><section id="login"><h2>连接服务器</h2><p>首次连接请向服务器所有者获取 Token。</p><form id="form">
-<label>服务器地址和端口</label><input id="address" placeholder="live.example.com:28600" required autocomplete="off" autofocus>
-<label>服务器 Token</label><input type="password" id="token" autocomplete="off" placeholder="粘贴完整 Token">
-<div class="row"><label class="fill"><input type="checkbox" id="remember" checked> 在本机加密记住</label><button type="button" id="forget" hidden>忘记服务器</button></div><br><button class="primary" id="signin">连接服务器</button></form></section>
+  <rect width="18" height="18" x="3" y="3" rx="2" />
+</svg></button><button id="quit" title="关闭"><svg
+  class="lucide lucide-x"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M18 6 6 18" />
+  <path d="m6 6 12 12" />
+</svg></button></div></header>
+<div id="welcome"><aside id="landing"><img src="logo.svg"><h1>CuCl Live</h1><p>本机测试环境</p></aside><aside id="directory" hidden><div class="row"><h2 class="grow">本机房间</h2><small id="roomCount"></small><button id="reloadRooms">刷新</button></div><div id="rooms">正在获取房间列表…</div></aside>
+<div class="forms"><section id="login" hidden><h2>切换服务器</h2><p>离线测试版不会连接任何服务器。</p><button id="demo"><svg
+  class="lucide lucide-laptop"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z" />
+  <path d="M20.054 15.987H3.946" />
+</svg> 本地模拟服务器 <em>当前</em></button><button id="returnStudio" class="primary">返回预览台</button></section>
 <section id="lobby" hidden><h2>进入房间</h2><small id="headline"></small>
 <label>昵称</label><input id="nick" maxlength="20" placeholder="房间内显示的名字">
 <label>房间名 · 创建时可填</label><input id="titleRoom" maxlength="26" placeholder="默认使用昵称"><label>房间号 · 加入时填写</label><input id="number" maxlength="6" inputmode="numeric" placeholder="六位数字">
 <label>房间密码 · 可选</label><input type="password" id="password" maxlength="32" placeholder="房间密码，可留空">
-<p>房间名对同一服务器的成员可见。</p>
+<p>房间只在本机模拟，不会通知其他人。</p>
 <div class="row"><button class="primary" id="create">创建房间</button><button id="join">加入房间</button></div></section>
 </div></div>
 <main id="desk" hidden>
@@ -126,7 +139,7 @@
   <rect width="20" height="14" x="2" y="3" rx="2" />
   <line x1="8" x2="16" y1="21" y2="21" />
   <line x1="12" x2="12" y1="17" y2="21" />
-</svg> 我的预览</button><button id="other"><svg
+</svg> 实时预览</button><button id="other"><svg
   class="lucide lucide-users"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -142,8 +155,24 @@
   <path d="M16 3.128a4 4 0 0 1 0 7.744" />
   <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
   <circle cx="9" cy="7" r="4" />
-</svg> 观看朋友</button></div><div class="grow"></div><small id="status">未采集</small></div>
-<div id="stage">
+</svg> 编码回放</button></div><div class="grow"></div><small id="status">未采集</small></div>
+<div id="stage"><div id="dan"></div><button id="shrink" title="退出全屏"><svg
+  class="lucide lucide-minimize"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M8 3v3a2 2 0 0 1-2 2H3" />
+  <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+  <path d="M3 16h3a2 2 0 0 1 2 2v3" />
+  <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
+</svg> 退出全屏 · Esc</button>
 <div id="local"><div id="blank"><div class="mark"><svg
   class="lucide lucide-panels-top-left"
   xmlns="http://www.w3.org/2000/svg"
@@ -159,7 +188,7 @@
   <rect width="18" height="18" x="3" y="3" rx="2" />
   <path d="M3 9h18" />
   <path d="M9 21V9" />
-</svg></div><h2>选择要分享的画面</h2><p>先在这里预览，房间成员暂时看不到。</p><div class="row"><button class="primary" id="windows"><svg
+</svg></div><h2>预览你的画面</h2><p>选择一个窗口或显示器，检查画面与流畅度。</p><div class="row"><button class="primary" id="windows"><svg
   class="lucide lucide-app-window"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -191,7 +220,7 @@
   <line x1="8" x2="16" y1="21" y2="21" />
   <line x1="12" x2="12" y1="17" y2="21" />
 </svg> 整个屏幕</button></div></div><video id="preview" autoplay muted playsinline hidden></video></div>
-<div id="remote" hidden><small id="empty">等待房间成员共享屏幕</small><video id="player" playsinline controls hidden></video></div></div>
+<div id="remote" hidden><small id="empty">先选择画面并开始本机测试</small><video id="player" playsinline muted controls controlslist="nofullscreen nodownload noremoteplayback" disablepictureinpicture hidden></video></div></div>
 <div class="row strip" id="localBar"><span class="grow" id="dimensions">本机预览静音</span><button id="endPreview" disabled><svg
   class="lucide lucide-x"
   xmlns="http://www.w3.org/2000/svg"
@@ -223,9 +252,25 @@
   <path d="M3 16v3a2 2 0 0 0 2 2h3" />
   <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
 </svg></button></div>
-<div class="row strip" hidden id="remoteBar"><select id="pick" class="grow"></select><button class="primary" id="watch">观看</button><select id="buffer" title="观看缓冲"><option value=".2">低延迟</option><option selected value=".45">均衡</option><option value=".85">抗抖动</option></select><small id="stats"></small></div>
-<div class="row voicebar"><div id="people" class="grow"></div><button id="mute">静音他人</button></div></article>
-<section class="settings"><h2>共享设置</h2><label>画面来源</label><button id="choose"><svg
+<div class="row strip" hidden id="remoteBar"><select id="pick" class="grow"></select><button class="primary" id="watch">观看</button><select id="buffer" title="观看缓冲"><option value=".2">低延迟</option><option selected value=".45">均衡</option><option value=".85">抗抖动</option></select><small id="stats"></small><button id="big" title="全屏回放 · F11"><svg
+  class="lucide lucide-maximize"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+  <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+  <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+  <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+</svg></button></div>
+<form id="chat"><button type="button" id="danToggle" aria-pressed="true" title="隐藏弹幕">弹</button><input class="grow" id="say" maxlength="60" autocomplete="off" placeholder="发一条本机弹幕，按 Enter 发送"><select id="tone" title="弹幕颜色"><option value="#ffffff">白色</option><option value="#80ffdd">薄荷</option><option value="#ffd97c">金色</option><option value="#ff9fc3">粉色</option><option value="#96caff">天蓝</option></select><button class="primary" type="submit">发送</button></form><div class="row voicebar"><div id="people" class="grow"></div><button id="mute" hidden>静音他人</button></div></article>
+<section class="settings"><h2>采集设置</h2><label>画面来源</label><button id="choose"><svg
   class="lucide lucide-panels-top-left"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -240,7 +285,7 @@
   <rect width="18" height="18" x="3" y="3" rx="2" />
   <path d="M3 9h18" />
   <path d="M9 21V9" />
-</svg> <span id="selected" class="grow">选择窗口或屏幕</span><svg
+</svg> <span id="selected" class="grow">尚未选择</span><svg
   class="lucide lucide-chevron-down"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -253,7 +298,7 @@
   stroke-linejoin="round"
 >
   <path d="m6 9 6 6 6-6" />
-</svg></button><label>分辨率上限 / 帧率上限</label><div class="row"><select id="quality"><option value="360" >360p</option><option value="480" >480p</option><option value="540" >540p</option><option value="720" selected>720p</option><option value="900" >900p</option><option value="1080" >1080p</option><option value="1440" >1440p</option><option value="2160" >2160p</option></select><select id="fps"><option value="15" >15 fps</option><option value="24" >24 fps</option><option value="30" >30 fps</option><option value="45" >45 fps</option><option value="50" >50 fps</option><option value="60" selected>60 fps</option><option value="90" >90 fps</option><option value="120" >120 fps</option></select></div><label>视频目标码率 · 拥堵时自动降低</label><select id="rate"><option value="350" >0.35 Mbps</option><option value="550" >0.55 Mbps</option><option value="800" >0.8 Mbps</option><option value="1000" >1 Mbps</option><option value="1200" >1.2 Mbps</option><option value="1500" >1.5 Mbps</option><option value="1800" >1.8 Mbps</option><option value="2200" selected>2.2 Mbps</option><option value="2500" >2.5 Mbps</option><option value="3000" >3 Mbps</option><option value="3600" >3.6 Mbps</option><option value="4500" >4.5 Mbps</option><option value="6000" >6 Mbps</option><option value="8000" >8 Mbps</option><option value="10000" >10 Mbps</option><option value="12000" >12 Mbps</option><option value="16000" >16 Mbps</option><option value="20000" >20 Mbps</option></select>
+</svg></button><label>分辨率上限 / 帧率上限</label><div class="row"><select id="quality"><option value="360" >360p</option><option value="480" >480p</option><option value="540" >540p</option><option value="720" selected>720p</option><option value="900" >900p</option><option value="1080" >1080p</option><option value="1440" >1440p</option><option value="2160" >2160p</option></select><select id="fps"><option value="15" >15 fps</option><option value="24" >24 fps</option><option value="30" >30 fps</option><option value="45" >45 fps</option><option value="50" >50 fps</option><option value="60" selected>60 fps</option><option value="90" >90 fps</option><option value="120" >120 fps</option></select></div><label>视频目标码率 · 本机编码</label><select id="rate"><option value="350" >0.35 Mbps</option><option value="550" >0.55 Mbps</option><option value="800" >0.8 Mbps</option><option value="1000" >1 Mbps</option><option value="1200" >1.2 Mbps</option><option value="1500" >1.5 Mbps</option><option value="1800" >1.8 Mbps</option><option value="2200" selected>2.2 Mbps</option><option value="2500" >2.5 Mbps</option><option value="3000" >3 Mbps</option><option value="3600" >3.6 Mbps</option><option value="4500" >4.5 Mbps</option><option value="6000" >6 Mbps</option><option value="8000" >8 Mbps</option><option value="10000" >10 Mbps</option><option value="12000" >12 Mbps</option><option value="16000" >16 Mbps</option><option value="20000" >20 Mbps</option></select>
 <hr><label class="toggle"><svg
   class="lucide lucide-volume-2"
   xmlns="http://www.w3.org/2000/svg"
@@ -285,7 +330,7 @@
   <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
   <rect x="9" y="2" width="6" height="13" rx="3" />
 </svg> <span id="micLabel">麦克风</span><input type="checkbox" id="mic"></label><p id="note">系统声音会包含其他应用的声音。</p><div class="grow"></div>
-<div id="share" hidden><small id="count"></small> <small id="throughput"></small></div><button id="start" class="primary" disabled>开始共享</button></section></main>
+<div id="share" hidden><small id="count"></small> <small id="throughput"></small></div><button id="start" class="primary" disabled>开始测试</button></section></main>
 <dialog id="picker"><div class="row"><h2 class="grow">选择画面来源</h2><button id="refresh" title="刷新"><svg
   class="lucide lucide-refresh-cw"
   xmlns="http://www.w3.org/2000/svg"
@@ -347,5 +392,5 @@
   <rect width="20" height="14" x="2" y="3" rx="2" />
   <line x1="8" x2="16" y1="21" y2="21" />
   <line x1="12" x2="12" y1="17" y2="21" />
-</svg> 整个屏幕</button></div><input id="filter" placeholder="搜索窗口标题" autocomplete="off"><div id="sources"></div><p>点击缩略图开始本地预览。只在点击「开始共享」后发送画面。</p></dialog>
+</svg> 整个屏幕</button></div><input id="filter" placeholder="搜索窗口标题" autocomplete="off"><div id="sources"></div><p>点击缩略图开始本地预览。仅在点击「开始测试」后在本机编码。</p></dialog>
 <div id="msg" role="status"></div><script src="ui.js"></script></body></html>

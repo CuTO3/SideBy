@@ -10,31 +10,17 @@ function on(id,fn){$(id).onclick=async()=>{
 }}
 function show(id){
  $('landing').hidden=id==='lobby';$('directory').hidden=id!=='lobby'
- $('mute').hidden=offline
+ $('mute').hidden=true;document.body.dataset.page=id
 
  $('welcome').hidden=id==='desk';for(const n of ['login','lobby','desk'])$(n).hidden=n!==id
  for(const n of ['copy','exit'])$(n).hidden=id!=='desk'
  $('logout').hidden=id!=='lobby'
  if(id!=='desk'){$('room').textContent=$('who').textContent=''}
 }
-async function saved(){
- const a=await call('saved')
- $('address').value=a;$('forget').hidden=!a
- $('token').placeholder=a?'已记住此服务器，如需更新请粘贴新 Token':'粘贴完整 Token'
-}
-saved()
-on('forget',async()=>{await call('forget');$('token').value='';await saved()})
-$('form').onsubmit=async e=>{
- e.preventDefault();$('signin').disabled=true
- try{
- $('headline').textContent=await call('server',$('address').value,$('token').value.trim(),$('remember').checked)
- $('token').value='';$('network').textContent='已连接';show('lobby');directory();$('nick').focus();msg('')
- }catch(e){msg(error(e))}finally{$('signin').disabled=false}
-}
-on('logout',async()=>{await call('logout');location.reload()})
+on('logout',()=>show('login'))
 for(const action of ['create','join'])on(action,async()=>{
  const n=$('nick').value.trim(),id=$('number').value.trim()
- if(!n)throw Error('请填写昵称')
+ if(!n||n==='本机回放')throw Error('请更换昵称')
  if(action==='join'&&!/^\d{6}$/.test(id))throw Error('请输入六位房间号')
  await send(action,n,id,$('password').value,$('titleRoom').value.trim())
 })
@@ -42,25 +28,28 @@ on('copy',async()=>{await call('copy',$('room').textContent);msg('已复制房�
 on('exit',async()=>{closeAudio();stop();if(offline)return location.reload();leave();await send('leave')})
 async function control([op,a,b,c,title]){
  net(op,a)
+ if(op==='fullscreen')return setFull(a)
+ if(op==='zoom'){$('max').title=a?'还原':'最大化';$('max').classList.toggle('restore',a);return}
+ if(op==='back')return back()
  if(op==='error')return msg(a)
  if(op==='disconnect'){location.reload();return}
- if(op==='left'){waiting='';show('lobby');directory();$('number').value='';msg('');return}
+ if(op==='left'){$('people').replaceChildren();waiting='';show('lobby');directory();$('number').value='';msg('');return}
  if(op==='room'){
  if(lost){restore();return}
  $('mic').disabled=false;audioBus();$('room').title=title||'';user=b;$('room').textContent=a;$('who').textContent=user;$('password').value='';show('desk');msg('')
- tab(true);state()
+ $('exit').lastChild.textContent=' 退出房间';tab(true);state()
  }
  if(op==='people'){
  let names=Object.keys(a),old=$('pick').value
- $('other').lastChild.textContent=' 观看朋友 · '+names.filter(n=>n!==user&&a[n]).length;refreshMembers(a,c||{})
- viewers=b;if(!b){haltRecord();$('throughput').textContent=''};$('count').textContent='直播中 · '+b+' 人观看'
+ refreshMembers(a,c||{})
+ viewers=b;if(!b){haltRecord();$('throughput').textContent=''};$('count').textContent='本机编码'
  const liveNames=names.filter(n=>n!==user&&a[n])
  $('pick').replaceChildren(...liveNames.map(n=>new Option(n,n)))
  if(liveNames.includes(old))$('pick').value=old
- if(waiting&&liveNames.includes(waiting)){watching=true;watchTarget=waiting;waiting='';$('pick').value=watchTarget;$('pick').disabled=true;$('watch').textContent='退出观看';syncVideo()}
- if(!liveNames.length)$('pick').add(new Option('暂无其他共享',''))
+ if(waiting&&liveNames.includes(waiting)){watching=true;watchTarget=waiting;waiting='';$('pick').value=watchTarget;$('pick').disabled=true;$('watch').textContent='停止回放';syncVideo()}
+ if(!liveNames.length)$('pick').add(new Option('未开始测试',''))
  }
- if(op==='ended'){let prev=watchTarget;leave();waiting=prev;setTimeout(()=>{if(waiting===prev)waiting=''},75000);msg('对方暂停了共享，恢复后将自动续看')}
+ if(op==='ended'){leave();tab(true);msg('本机测试已结束')}
  if(op==='refresh'){viewers=Math.max(1,viewers);record()}
 }
 
@@ -72,23 +61,18 @@ function tab(local){
  $('mine').classList.toggle('active',local);$('other').classList.toggle('active',!local)
 }
 on('mine',()=>tab(true));on('other',()=>tab(false))
-on('offline',()=>{
- offline=true;show('desk');$('copy').hidden=$('other').hidden=$('people').hidden=$('start').hidden=true
- $('exit').textContent='返回连接';$('mic').disabled=true;$('who').textContent='离线预览'
- $('blank').querySelector('p').textContent='画面只在本机显示，无需连接服务器。'
-})
 function state(){
  const busy=!!stream
  for(let id of ['choose','sound'])$(id).disabled=busy||(offline&&id==='mic')
  $('start').disabled=!feed||lost&&!busy;$('start').className=busy?'danger':'primary'
- $('start').textContent=busy?'停止共享':'开始共享'
- $('status').textContent=busy?'● 正在共享':feed?'● 仅自己可见':'未采集'
+ $('start').textContent=busy?'停止测试':'开始测试'
+ $('status').textContent=busy?'● 本机测试中':feed?'● 仅自己可见':'未采集'
  $('status').classList.toggle('live',busy)
  $('share').hidden=!busy;$('endPreview').disabled=!feed||busy;$('full').disabled=!feed
  $('blank').hidden=!!feed;pv.hidden=!feed
  $('selected').textContent=chosen?.[1]||'选择窗口或屏幕'
  $('selected').title=chosen?.[1]||''
- $('note').textContent=chosen?.[0].startsWith('window:')?'只分享所选窗口。开启系统声音会传出所有应用的声音。':'整个屏幕会包含通知。系统声音包含所有应用的声音。'
+ $('note').textContent=chosen?.[0].startsWith('window:')?'仅采集所选窗口。系统声音包含所有应用，回放默认静音。':'整个屏幕会包含通知。系统声音包含所有应用的声音。'
 }
 function discard(){
  seq++;if(feed)feed.getTracks().forEach(t=>t.stop())
@@ -98,12 +82,11 @@ function stop(){
  version++;const old=rec;rec=null
  if(old&&old.state!=='inactive')old.stop()
  adaptive=Infinity;limit=0;rateNow=0;viewers=0;$('throughput').textContent=''
- if(stream)send('stop')
+ if(fullscreen)call('fullscreen',false);if(stream)send('stop')
  stream=null;discard()
 }
 on('endPreview',stop)
-on('full',()=>pv.requestFullscreen())
-pv.ondblclick=()=>pv.requestFullscreen()
+
 pv.onresize=()=>{if(feed&&pv.videoWidth)$('dimensions').textContent=pv.videoWidth+' × '+pv.videoHeight+'  ·  本机预览静音'}
 async function capture(item){
  if(stream)return
@@ -118,7 +101,7 @@ async function capture(item){
  if(seq!==id){s.getTracks().forEach(t=>t.stop());return}
  feed=s;chosen=item
  const vt=s.getVideoTracks()[0]
- vt.onended=()=>{if(feed===s){stop();msg('画面来源已关闭，共享已停止')}}
+ vt.onended=()=>{if(feed===s){stop();msg('画面来源已关闭，采集已停止')}}
  if($('sound').checked&&!s.getAudioTracks().length){$('sound').checked=false;msg('系统声音不可用，当前仅预览画面')}
  pv.srcObject=new MediaStream([vt]);state();tab(true);await pv.play()
  }catch(e){if(seq===id){stop();msg('无法采集，请还原窗口或重新选择来源。'+error(e))}}
@@ -174,7 +157,7 @@ on('start',async()=>{
  const mixed=new MediaStream(feed.getTracks())
  if(v!==version||!feed||mixed.getVideoTracks()[0].readyState!=='live')return
  stream=mixed;state();await call('command','start')
- if(v===version&&viewers&&!rec)record()
+ if(v===version){watching=true;watchTarget='本机回放';$('pick').disabled=true;await send('watch',watchTarget);tab(false)}
  }catch(e){stop();throw e}
 })
 
@@ -201,14 +184,15 @@ function clear(){
  if(url)URL.revokeObjectURL(url);url=null
 }
 function leave(){
- watching=false;waiting=watchTarget='';send('watch','');$('pick').disabled=false;clear();player.hidden=true;$('empty').hidden=false;$('empty').textContent='等待房间成员共享屏幕';$('watch').textContent='加入观看'
+ if(fullscreen)call('fullscreen',false)
+ watching=false;waiting=watchTarget='';send('watch','');$('pick').disabled=false;clear();player.hidden=true;$('empty').hidden=false;$('empty').textContent='先选择画面并开始本机测试';$('watch').textContent='开始回放'
 }
 on('watch',async()=>{
  if(watching)return leave()
  const code=$('pick').value
- if(!code)throw Error('等待其他成员开始共享')
+ if(!code)throw Error('请先选择画面并开始测试')
  waiting='';watchTarget=code;watching=true
- try{$('pick').disabled=true;await send('watch',code);$('watch').textContent='退出观看';$('empty').textContent='正在缓冲…'}
+ try{$('pick').disabled=true;await send('watch',code);$('watch').textContent='停止回放';$('empty').textContent='正在缓冲…'}
  catch(e){leave();throw e}
 })
 let primed=false,withAudio=false,lastSeek=0,bufferTime=0
@@ -296,9 +280,9 @@ function renderRooms(rows){
 }
 function refreshMembers(members,mics){
  const box=$('people');box.replaceChildren()
- for(const name of Object.keys(members)){
+ for(const name of Object.keys(members).filter(n=>n!=='本机回放'&&n!==user)){
  const el=document.createElement('span');el.dataset.user=name
- el.textContent=name+(name===user?' (我)':'')+(members[name]?' · 共享':'')+(mics[name]?' · 开麦':'')
+ el.textContent=name+(name===user?' (我)':'')+(members[name]?' · 共享':'')
  box.append(el)
  }
  for(const [name,s] of speakers)if(!Object.hasOwn(members,name)){if(s.dec.state!=='closed')s.dec.close();speakers.delete(name)}
@@ -449,3 +433,93 @@ function voicePacket(d){
  state.dec.decode(new EncodedAudioChunk({type:'key',timestamp:state.ts+=40000,data:d.subarray(n+3)}))
 }
 on('mute',()=>{muted=!muted;$('mute').textContent=muted?'恢复语音':'静音他人';if(!muted)audioBus()})
+
+let fullscreen=false
+function toggleFull(){
+ if(fullscreen)return call('fullscreen',false)
+ if($('desk').hidden||$('picker').open)return
+ if($('local').hidden?player.hidden:pv.hidden)return msg('请先选择一个窗口或屏幕')
+ return call('fullscreen',true)
+}
+function setFull(v){
+ if(v)document.activeElement?.blur()
+ fullscreen=v;document.body.classList.toggle('cinema',v)
+ document.body.classList.remove('quiet')
+ if(v)reveal()
+}
+let hideTimer
+function reveal(){
+ if(!fullscreen)return
+ document.body.classList.remove('quiet');clearTimeout(hideTimer)
+ hideTimer=setTimeout(()=>document.body.classList.add('quiet'),1900)
+}
+window.addEventListener('mousemove',reveal)
+on('full',toggleFull);on('big',toggleFull);on('shrink',()=>call('fullscreen',false))
+for(const v of [pv,player])v.ondblclick=e=>{e.preventDefault();toggleFull()}
+on('min',()=>call('min'));on('max',()=>call('max'));on('quit',()=>call('quit'))
+function back(){
+ if($('picker').open)return $('picker').close()
+ if(fullscreen)return call('fullscreen',false)
+ if(!$('login').hidden){$('password').value='';show('lobby');directory();return}
+ if(!$('desk').hidden)return $('exit').click()
+ if(!$('lobby').hidden)return enterStudio()
+}
+on('back',back)
+document.addEventListener('keydown',e=>{
+ if(e.repeat)return
+ if(e.key==='F11'){e.preventDefault();toggleFull()}
+ else if((e.altKey&&e.key==='ArrowLeft')||e.key==='Escape'&&(fullscreen||!$('login').hidden)){
+ e.preventDefault();back()
+ }
+})
+function enterStudio(){
+ offline=false;user=$('nick').value.trim()||'我'
+ $('room').textContent='';$('who').textContent='';$('copy').hidden=true
+ show('desk');$('copy').hidden=true;$('exit').lastChild.textContent=' 房间列表';$('network').textContent='离线测试'
+ $('mic').disabled=false;tab(true);state()
+}
+on('demo',()=>{show('lobby');directory()})
+on('returnStudio',enterStudio)
+$('headline').textContent='本地房间 · 仅本次运行有效'
+$('nick').value='我'
+enterStudio()
+
+
+let enabled=true,laneEnd=Array(6).fill(0)
+function cleanDan(){
+ $('dan').replaceChildren();$('say').value='';laneEnd.fill(0)
+}
+function toggleDan(value){
+ enabled=value
+ $('dan').hidden=!enabled
+ $('danToggle').setAttribute('aria-pressed',String(value))
+ $('danToggle').title=enabled?'隐藏弹幕':'显示弹幕'
+ if(!enabled)cleanDan()
+}
+$('danToggle').onclick=()=>toggleDan(!enabled)
+$('chat').onsubmit=e=>{
+ e.preventDefault()
+ const text=$('say').value.trim()
+ if(!text)return
+ if(!enabled)toggleDan(true)
+ const now=performance.now()
+ const w=$('stage').clientWidth,h=$('stage').clientHeight
+ const count=Math.max(1,Math.min(6,Math.floor(h*.56/38)))
+ let lane=0
+ for(let i=1;i<count;i++)if(laneEnd[i]<laneEnd[lane])lane=i
+ if(laneEnd[lane]>now+3500){msg('弹幕较多，请稍后再发');return}
+ const el=document.createElement('span');el.textContent=text;el.style.color=$('tone').value
+ el.style.top=(18+lane*38)+'px';$('dan').append(el)
+ const width=el.offsetWidth,delay=Math.max(0,laneEnd[lane]-now)
+ const speed=Math.max(.14,w/6500)
+ laneEnd[lane]=now+delay+(width+45)/speed
+ const anim=el.animate([{transform:'translateX('+w+'px)'},{transform:'translateX(-'+(width+4)+'px)'}],{duration:(w+width+4)/speed,delay,fill:'both'})
+ anim.onfinish=()=>el.remove()
+ $('say').value='';if(fullscreen){$('say').blur();reveal()}
+}
+document.addEventListener('keydown',e=>{
+ if(e.isComposing||$('desk').hidden||$('picker').open)return
+ if(e.key==='Enter'&&e.target!==$('say')&&(fullscreen||!['INPUT','BUTTON','SELECT'].includes(e.target.tagName))){e.preventDefault();reveal();$('say').focus()}
+})
+$('say').addEventListener('focus',reveal)
+new MutationObserver(()=>{if($('desk').hidden)cleanDan()}).observe($('desk'),{attributes:true,attributeFilter:['hidden']})
