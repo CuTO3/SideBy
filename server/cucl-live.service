@@ -1,0 +1,22 @@
+[Unit]
+Description=CuCl Live private media relay
+After=network.target
+[Service]
+DynamicUser=yes
+LoadCredential=key.pem:/serve/config/cucl-live/key.pem
+LoadCredential=cert.pem:/serve/config/cucl-live/cert.pem
+StateDirectory=cucl-live
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 -I /serve/service/cucl-live/relay.py
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+MemoryMax=160M
+LimitNOFILE=128
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target
+
+
