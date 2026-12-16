@@ -1,0 +1,7 @@
+Windows build with Node.js and npm. Use an empty folder.
+npm install electron@42.11.18 resedit@1.7.2
+node -p "require('electron')"
+Copy-Item node_modules/electron/dist offline -Recurse
+Copy-Item app offline/resources/app -Recurse
+node embed6.js
+Run offline/CuClStudio.exe. The included app/icon.ico is already built. iconbuild.js is optional and can regenerate it from logo.svg using Electron.

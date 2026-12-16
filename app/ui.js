@@ -29,6 +29,8 @@ on('exit',async()=>{closeAudio();stop();if(offline)return location.reload();leav
 async function control([op,a,b,c,title]){
  net(op,a)
  if(op==='fullscreen')return setFull(a)
+ if(op==='mini'){document.body.classList.toggle('floating',a);return}
+ if(op==='overlayOff'){setLayer(false);return}
  if(op==='zoom'){$('max').title=a?'还原':'最大化';$('max').classList.toggle('restore',a);return}
  if(op==='back')return back()
  if(op==='error')return msg(a)
@@ -62,6 +64,7 @@ function tab(local){
 }
 on('mine',()=>tab(true));on('other',()=>tab(false))
 function state(){
+ queueMicrotask(()=>window.updateTools?.())
  const busy=!!stream
  for(let id of ['choose','sound'])$(id).disabled=busy||(offline&&id==='mic')
  $('start').disabled=!feed||lost&&!busy;$('start').className=busy?'danger':'primary'
@@ -75,6 +78,8 @@ function state(){
  $('note').textContent=chosen?.[0].startsWith('window:')?'仅采集所选窗口。系统声音包含所有应用，回放默认静音。':'整个屏幕会包含通知。系统声音包含所有应用的声音。'
 }
 function discard(){
+ if(window.updateTools)monitor(null);
+ clearTimeout(demoTimer);if(document.body.classList.contains("floating"))call("mini",false);
  seq++;if(feed)feed.getTracks().forEach(t=>t.stop())
  feed=null;chosen=null;pv.srcObject=null;$('dimensions').textContent='本机预览静音';state()
 }
@@ -82,7 +87,7 @@ function stop(){
  version++;const old=rec;rec=null
  if(old&&old.state!=='inactive')old.stop()
  adaptive=Infinity;limit=0;rateNow=0;viewers=0;$('throughput').textContent=''
- if(fullscreen)call('fullscreen',false);if(stream)send('stop')
+ window.hold=false;if(fullscreen)call('fullscreen',false);if(stream)send('stop')
  stream=null;discard()
 }
 on('endPreview',stop)
@@ -96,8 +101,8 @@ async function capture(item){
  const [h,f]=mode
  $('status').textContent='正在获取画面…'
  try{
- await call('select',src)
- const s=await navigator.mediaDevices.getDisplayMedia({video:{height:{ideal:h,max:h},width:{ideal:Math.round(h*16/9),max:Math.round(h*16/9)},frameRate:{ideal:f,max:f}},audio:$('sound').checked})
+ if(src!=='demo')await call('select',src)
+ const s=src==="demo"?demoStream(h,f):await navigator.mediaDevices.getDisplayMedia({video:{height:{ideal:h,max:h},width:{ideal:Math.round(h*16/9),max:Math.round(h*16/9)},frameRate:{ideal:f,max:f}},audio:$('sound').checked})
  if(seq!==id){s.getTracks().forEach(t=>t.stop());return}
  feed=s;chosen=item
  const vt=s.getVideoTracks()[0]
@@ -150,7 +155,7 @@ on('close',()=>$('picker').close())
 for(let id of ['quality','fps','rate'])$(id).onchange=changeQuality
 for(let k of ['sound'])$(k).onchange=()=>{if(chosen&&!stream)capture(chosen)}
 on('start',async()=>{
- if(stream)return stop()
+ if(stream)return finishTest()
  if(!feed||offline||lost)return
  const v=++version,original=feed
  try{
@@ -162,7 +167,7 @@ on('start',async()=>{
 })
 
 function record(){
- if(!stream||lost||!viewers)return
+ if(!stream||lost||!viewers||window.hold)return
  if(rec&&rec.state!=='inactive')rec.stop()
  let first=true
  const rate=rateNow=throughput()
@@ -174,7 +179,7 @@ function record(){
  const buf=new Uint8Array(await e.data.arrayBuffer())
  if(m!==rec)return
  let data=new Uint8Array(buf.length+2);data[0]=first?1:0;data[1]=audio;first=false;data.set(buf,2)
- live.packet(data)
+ window.sent=(window.sent||0)+buf.length;live.packet(data)
  }
  m.onerror=()=>{if(rec===m){stop();msg('编码失败，请降低画质')}}
  m.start(80)
@@ -309,7 +314,7 @@ setInterval(()=>{
  }
 },15000)
 function syncVideo(){
- if(!watching||lost)return
+ if(!watching||lost||window.hold)return
  clear();player.hidden=true;$('empty').hidden=false;$('empty').textContent='正在重新同步…'
  send('watch',watchTarget)
 }
@@ -346,6 +351,14 @@ function selectMode(){
 async function changeQuality(){
  if(!feed)return
  const [h,f,rate]=selectMode()
+ if(chosen?.[0]==='demo'){
+ if(mode[0]!==h||mode[1]!==f){
+ clearTimeout(demoTimer);const prev=feed
+ feed=demoStream(h,f);window.updateTools?.();pv.srcObject=feed;prev.getTracks().forEach(t=>t.stop())
+ if(stream)stream=new MediaStream(feed.getTracks())
+ }
+ mode=[h,f,rate];if(stream)record();return
+ }
  try{
  await feed.getVideoTracks()[0].applyConstraints({height:{max:h,ideal:h},width:{max:Math.round(h*16/9),ideal:Math.round(h*16/9)},frameRate:{ideal:f,max:f}})
  mode=[h,f,rate];adaptive=Infinity
@@ -437,7 +450,7 @@ on('mute',()=>{muted=!muted;$('mute').textContent=muted?'恢复语音':'静音�
 let fullscreen=false
 function toggleFull(){
  if(fullscreen)return call('fullscreen',false)
- if($('desk').hidden||$('picker').open)return
+ if($('desk').hidden||$('picker').open||$('help').open)return
  if($('local').hidden?player.hidden:pv.hidden)return msg('请先选择一个窗口或屏幕')
  return call('fullscreen',true)
 }
@@ -494,7 +507,7 @@ function toggleDan(value){
  $('dan').hidden=!enabled
  $('danToggle').setAttribute('aria-pressed',String(value))
  $('danToggle').title=enabled?'隐藏弹幕':'显示弹幕'
- if(!enabled)cleanDan()
+ if(!enabled){cleanDan();disableLayer()}
 }
 $('danToggle').onclick=()=>toggleDan(!enabled)
 $('chat').onsubmit=e=>{
@@ -502,6 +515,7 @@ $('chat').onsubmit=e=>{
  const text=$('say').value.trim()
  if(!text)return
  if(!enabled)toggleDan(true)
+ if(above){call('line',text,$('tone').value);$('say').value='';if(fullscreen)$('say').blur();return}
  const now=performance.now()
  const w=$('stage').clientWidth,h=$('stage').clientHeight
  const count=Math.max(1,Math.min(6,Math.floor(h*.56/38)))
@@ -522,4 +536,4 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&e.target!==$('say')&&(fullscreen||!['INPUT','BUTTON','SELECT'].includes(e.target.tagName))){e.preventDefault();reveal();$('say').focus()}
 })
 $('say').addEventListener('focus',reveal)
-new MutationObserver(()=>{if($('desk').hidden)cleanDan()}).observe($('desk'),{attributes:true,attributeFilter:['hidden']})
+new MutationObserver(()=>{if($('desk').hidden){cleanDan();disableLayer()}}).observe($('desk'),{attributes:true,attributeFilter:['hidden']})
