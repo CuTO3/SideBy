@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="1024" height="1024" role="img" aria-label="Sideby 比邻 朋友间的屏幕分享">
+<defs>
+<linearGradient id="iris" x1="0" x2=".9" y1="0" y2="1"><stop stop-color="#9393ff"/><stop offset=".5" stop-color="#6564fa"/><stop offset="1" stop-color="#4736c7"/></linearGradient>
+<linearGradient id="sea" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#a7ffec"/><stop offset=".52" stop-color="#54e9d3"/><stop offset="1" stop-color="#1dc6bb"/></linearGradient>
+</defs>
+<g transform="rotate(-7 89 91)">
+<path d="M51 135H85V169H104V184H28Q20 184 20 176Q20 169 28 169H51Z" fill="#564bea"/><path d="M48 24H133Q173 24 173 64V114Q173 151 134 151H43Q5 151 5 112V65Q5 24 48 24Z" fill="url(#iris)"/>
+<path d="M46 69v15m42-15v15" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+<path d="M51 105q15 14 30 0" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+</g>
+<g transform="rotate(7 173 164)">
+<path d="M127 96H211Q250 96 250 135V177Q250 206 226 214V232Q226 246 214 239L178 218H127Q90 218 90 180V134Q90 96 127 96Z" fill="url(#sea)" stroke="#15182e" stroke-width="9"/>
+<path d="M145 143v14m45-14v14" fill="none" stroke="#102845" stroke-width="16" stroke-linecap="round"/>
+<path d="M150 178q17 15 34 0" fill="none" stroke="#102845" stroke-width="10" stroke-linecap="round"/>
+</g></svg>
+
