@@ -25,3 +25,7 @@ node_modules/
 accounts.json
 *.key
 *.db
+*.pfx
+*.crt
+*.old
+*.bak
