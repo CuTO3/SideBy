@@ -32,6 +32,9 @@ class Share:
         self.refresh = threading.Event()
         self.kbps = kbps
         self.preview = None
+        self.encoding = True
+        self.level = 0.0
+        self.mode = (height, fps)
         self.frames = self.sent = 0
         self.captures = 0
         self.thread = threading.Thread(
@@ -85,7 +88,12 @@ class Share:
 
             capture = cap.start_free_threaded()
             if sound:
-                audio = spawn(record, self.stop, False, samples.append, fail)
+
+                def sound_frame(pcm):
+                    self.level = float(abs(pcm).max())
+                    samples.append(pcm)
+
+                audio = spawn(record, self.stop, False, sound_frame, fail)
             next_frame = last_preview = 0
             raw = None
             started = time.monotonic()
@@ -98,11 +106,23 @@ class Share:
                         raise RuntimeError("未获取到画面，请检查窗口是否可见")
                     self.stop.wait(0.01)
                     continue
+                height, fps = self.mode
                 h, w = raw.shape[:2]
                 ratio = min(1, height / h, height * 16 / 9 / w)
                 size = int(w * ratio) // 2 * 2, int(h * ratio) // 2 * 2
                 if min(size) < 2:
                     self.stop.wait(1 / fps)
+                    continue
+                f = av.VideoFrame.from_ndarray(raw, format="bgra")
+                if now - last_preview >= 1 / PREVIEW_FPS:
+                    self.preview = f.reformat(*size, format="rgb24").to_ndarray()
+                    last_preview = now
+                if not self.encoding:
+                    # 只有预览或没有观众时不消耗编码资源。
+                    if mux:
+                        mux.close()
+                        mux = None
+                    self.stop.wait(1 / PREVIEW_FPS)
                     continue
                 if not mux or self.refresh.is_set() or size != previous:
                     self.refresh.clear()
@@ -113,10 +133,6 @@ class Share:
                     previous = size
                     start = next_frame = now
                     index = -1
-                f = av.VideoFrame.from_ndarray(raw, format="bgra")
-                if now - last_preview >= 1 / PREVIEW_FPS:
-                    self.preview = f.reformat(*size, format="rgb24").to_ndarray()
-                    last_preview = now
                 index = max(index + 1, round((now - start) * fps))
                 mux.frame(f, index, samples)
                 self.frames += 1

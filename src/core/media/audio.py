@@ -61,20 +61,20 @@ class Voice:
         self.pts += len(mono)
 
 
-def record(stop: threading.Event, mic: bool, output: Callable, fail: Callable) -> None:
+def record(stop: threading.Event, mic: bool, output: Callable, fail: Callable, meter=None) -> None:
     """采集默认麦克风或系统回环，设备失败不切换其他输入。"""
     if stop.is_set():
         return
     try:
         with audio_device() as sc:
-            _capture_audio(sc, stop, mic, output)
+            _capture_audio(sc, stop, mic, output, meter)
     except Exception as e:
         if not stop.is_set():
             log.exception("音频采集失败")
             fail(str(e))
 
 
-def _capture_audio(sc, stop, mic, output):
+def _capture_audio(sc, stop, mic, output, meter):
     dev = (
         sc.default_microphone()
         if mic
@@ -88,6 +88,8 @@ def _capture_audio(sc, stop, mic, output):
             samples = src.record(BLOCK)
             if stop.is_set():
                 break
+            if meter:
+                meter(float(abs(samples).max()))
             if mic:
                 for b in enc.packets(samples):
                     output(b)

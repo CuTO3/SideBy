@@ -93,8 +93,8 @@ class Canvas(QWidget):
         self.empty = "选择画面来源，开始共享"
         self.setMinimumSize(320, 180)
 
-    def note(self, text):
-        self.notes.append((time.monotonic(), text, len(self.notes) % 5))
+    def note(self, text, color="#ffffff"):
+        self.notes.append((time.monotonic(), text, len(self.notes) % 5, color))
         self.notes = self.notes[-30:]
 
     def paintEvent(self, event):
@@ -113,7 +113,7 @@ class Canvas(QWidget):
         now = time.monotonic()
         self.notes = [n for n in self.notes if now - n[0] < cfg.danmaku_seconds]
         p.setFont(QFont("Microsoft YaHei UI", 15, 700))
-        for t, text, lane in self.notes:
+        for t, text, lane, color in self.notes:
             x = int(
                 self.width()
                 - (self.width() + p.fontMetrics().horizontalAdvance(text))
@@ -123,7 +123,7 @@ class Canvas(QWidget):
             y = 36 + lane * 32
             p.setPen(Qt.black)
             p.drawText(x + 2, y + 2, text)
-            p.setPen(Qt.white)
+            p.setPen(QColor(color))
             p.drawText(x, y, text)
         p.end()
 
