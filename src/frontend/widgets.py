@@ -2,8 +2,8 @@
 
 import time
 
-from PySide6.QtCore import QRectF, Qt, QTimer
-from PySide6.QtGui import QColor, QFont, QImage, QPainter
+from PySide6.QtCore import QRectF, QSize, Qt, QTimer
+from PySide6.QtGui import QColor, QFont, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
@@ -89,7 +89,7 @@ class Canvas(QWidget):
         super().__init__()
         self.image = None
         self.notes = []
-        self.history = []
+        self.overlay = False
         self.empty = "选择画面来源，开始共享"
         self.setMinimumSize(320, 180)
 
@@ -98,14 +98,15 @@ class Canvas(QWidget):
 
     def paintEvent(self, event):
         p = QPainter(self)
-        p.fillRect(self.rect(), QColor("#080a11"))
+        if not self.overlay:
+            p.fillRect(self.rect(), QColor("#080a11"))
         if self.image is not None:
             a = self.image
             img = QImage(a.data, a.shape[1], a.shape[0], a.strides[0], QImage.Format_RGB888)
             size = img.size().scaled(self.size(), Qt.KeepAspectRatio)
             x, y = (self.width() - size.width()) // 2, (self.height() - size.height()) // 2
             p.drawImage(QRectF(x, y, size.width(), size.height()), img)
-        else:
+        elif not self.overlay:
             p.setPen(QColor("#9eaccd"))
             p.drawText(self.rect(), Qt.AlignCenter, self.empty)
         now = time.monotonic()
@@ -124,6 +125,55 @@ class Canvas(QWidget):
             p.setPen(Qt.white)
             p.drawText(x, y, text)
         p.end()
+
+
+class Overlay(Canvas):
+    """只绘制弹幕，鼠标和键盘事件穿透到前台游戏。"""
+
+    def __init__(self, parent):
+        super().__init__()
+        self.overlay = True
+        self.setParent(
+            parent,
+            Qt.Tool
+            | Qt.FramelessWindowHint
+            | Qt.WindowStaysOnTopHint
+            | Qt.WindowTransparentForInput
+            | Qt.WindowDoesNotAcceptFocus,
+        )
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setAttribute(Qt.WA_ShowWithoutActivating)
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.setStyleSheet("background:transparent")
+
+    def enable(self, enabled: bool):
+        self.notes.clear()
+        if enabled:
+            rect = self.parentWidget().screen().geometry()
+            self.setGeometry(rect.x(), rect.y(), rect.width(), 200)
+        self.setVisible(enabled)
+
+
+def avatar(btn: QPushButton, name: str, live: bool):
+    """按昵称生成稳定头像，绿点表示正在共享。"""
+    pix = QPixmap(64, 64)
+    pix.fill(Qt.transparent)
+    p = QPainter(pix)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor.fromHsv(sum(map(ord, name)) * 37 % 360, 138, 180))
+    p.drawEllipse(1, 1, 59, 59)
+    p.setFont(QFont("Microsoft YaHei UI", 20, 700))
+    p.setPen(Qt.white)
+    p.drawText(pix.rect(), Qt.AlignCenter, name[0].upper())
+    if live:
+        p.setBrush(QColor("#60e1c7"))
+        p.setPen(QColor("#181c28"))
+        p.drawEllipse(44, 44, 18, 18)
+    p.end()
+    btn.setIcon(QIcon(pix))
+    btn.setIconSize(QSize(32, 32))
+    btn.setStyleSheet("text-align:left;padding:6px")
 
 
 class Graph(QWidget):

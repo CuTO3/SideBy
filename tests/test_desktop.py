@@ -74,12 +74,12 @@ def test_pair(monkeypatch):
                 win.nick.setText(name)
                 win.token.setText(token)
                 win.connect_server()
-                wait(lambda: win.stack.currentIndex() == 1)
+                wait(lambda win=win: win.stack.currentIndex() == 1)
                 win.pw.setText("测试")
                 if name == "乙":
                     win.code.setText(windows[0].room)
                 win.enter("create" if name == "甲" else "join")
-                wait(lambda: win.stack.currentIndex() == 2)
+                wait(lambda win=win: win.stack.currentIndex() == 2)
             a, b = windows
             wait(lambda: len(a.members) == 2 and len(b.members) == 2)
             a.send("start")

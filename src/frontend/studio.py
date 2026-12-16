@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
 )
 
 from src.core import media
+from src.core.media.runtime import CLUSTER_MS
 
 from .settings import cfg
 
@@ -112,13 +113,16 @@ class Studio:
             if self.target
             else (self.share.preview if self.share else None)
         )
+        if self.overlay.isVisible() and self.overlay.notes:
+            self.overlay.update()
+        old_hint = self.canvas.empty
         self.canvas.empty = (
             "正在等待画面…" if self.target or self.share else "选择右侧画面来源，或点击成员观看共享"
         )
         if (
             image is not self.canvas.image
             or self.canvas.notes
-            or image is None
+            or old_hint != self.canvas.empty
             or getattr(self, "hadnotes", False)
         ):
             self.canvas.image = image
@@ -127,7 +131,7 @@ class Studio:
 
     def stats(self) -> None:
         now = time.monotonic()
-        dt = now - self.last
+        dt = max(0.001, now - self.last)
         self.last = now
         s, p = self.share, self.player
         counts = (
@@ -147,7 +151,7 @@ class Studio:
                 self.target,
                 str(received),
                 str(rk),
-                str(p.q.qsize() * 45),
+                str(p.q.qsize() * CLUSTER_MS),
                 str(self.ping if self.ping is not None else -1),
             )
         reports = [v for v in self.reports.values() if now - v[0] < cfg.report_ttl]

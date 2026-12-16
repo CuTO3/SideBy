@@ -8,7 +8,7 @@ from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QLineEdit, QScrollArea
 
 from .settings import ASSETS, cfg
-from .widgets import Canvas, Graph, button, combo, edit, label, panel, row
+from .widgets import Canvas, Graph, Overlay, button, combo, edit, label, panel, row
 
 
 class Pages:
@@ -126,9 +126,18 @@ class Pages:
         self.chat.returnPressed.connect(self.post)
         self.dan = QCheckBox("弹幕")
         self.dan.setChecked(True)
+        self.overlay = Overlay(self)
+        self.top = QCheckBox("游戏上层")
+        self.top.setToolTip("在当前显示器上方显示弹幕，支持窗口和无边框游戏")
+        self.top.toggled.connect(self.overlay.enable)
+        self.dan.toggled.connect(self.top.setEnabled)
+        self.dan.toggled.connect(
+            lambda checked: self.top.setChecked(False) if not checked else None
+        )
         row(
             f,
             self.dan,
+            self.top,
             self.chat,
             button("发送", self.post, "primary"),
             button("全屏", lambda: self.full(True)),

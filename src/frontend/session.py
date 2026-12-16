@@ -13,7 +13,7 @@ from src.core import media
 from src.services.link import Link
 
 from .settings import cfg
-from .widgets import button, clear, label, row
+from .widgets import avatar, button, clear, label, row
 
 
 class Session:
@@ -175,7 +175,13 @@ class Session:
         elif op == "viewer":
             self.reports[a[0]] = (time.monotonic(), *a[1:])
         elif op == "chat" and self.dan.isChecked():
-            self.canvas.note(a[0] + "  " + a[1])
+            self.show_note(a[0] + "  " + a[1])
+
+    def show_note(self, text: str) -> None:
+        if self.dan.isChecked():
+            self.canvas.note(text)
+            if self.top.isChecked():
+                self.overlay.note(text)
 
     def roster(self, members, n, mics):
         self.members, self.n, self.mics = members, n, mics
@@ -187,10 +193,11 @@ class Session:
         for name, live in members.items():
             active = name == (self.target or self.me)
             btn = button(
-                ("●  " if live else "○  ") + name[:9] + ("  · 麦" if mics.get(name) else ""),
+                name[:7].replace("&", "&&") + ("  · 麦" if mics.get(name) else ""),
                 lambda x=name: self.watch(x),
                 "active" if active else "",
             )
+            avatar(btn, name, live)
             btn.setToolTip(name + (" · 正在共享" if live else " · 暂未共享"))
             btn.setEnabled(live or name == self.me)
             self.people.addWidget(btn)
@@ -214,7 +221,8 @@ class Session:
             self.player.close()
         self.player = None
         if self.mix:
-            self.mix.tracks.pop(None, None)
+            with self.mix.lock:
+                self.mix.tracks.pop(None, None)
 
     def reset_video(self) -> None:
         self.stop_player()
@@ -231,7 +239,7 @@ class Session:
         text = self.chat.text().strip()
         if text:
             if self.offline:
-                self.canvas.note(text)
+                self.show_note(text)
             else:
                 self.send("chat", text)
             self.chat.clear()
@@ -248,11 +256,13 @@ class Session:
         self.mix = None
         self.target = ""
         self.who.setText("我的预览")
+        self.top.setChecked(False)
         self.canvas.notes.clear()
         self.sound.setChecked(False)
         self.canvas.image = None
         self.chat.clear()
         self.reports.clear()
+        self.counter = (0, 0, 0, 0)
         self.cap = 0
         self.graph.values = [0] * 40
 
