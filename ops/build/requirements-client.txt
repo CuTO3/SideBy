@@ -3,7 +3,8 @@ cffi==2.1.1
 numpy==2.5.5
 opencv-python==5.1.0.95
 pycparser==3.12
-pyside6-essentials==6.12.1
-shiboken6==6.12.1
+pyside6-addons==6.10.2
+pyside6-essentials==6.10.2
+shiboken6==6.10.2
 soundcard==0.4.6
 windows-capture==2.0.1

@@ -1,6 +1,6 @@
 paint($('cover'),0)
 window.hold=false;window.sent=0
-let begin=0,pausedAt=0,historyRates=[],targetMic,targetSys,micMeter,sysMeter
+let begin=0,pausedAt=0,historyRates=[]
 const presets=[...document.querySelectorAll('[data-p]')]
 const storageKey='studio-display-7'
 function remember(){
@@ -71,22 +71,10 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyP')$('pause').click()
  if(e.code==='KeyV')$('mic').click()
 },true)
-function meter(s){
- if(!s?.getAudioTracks().length)return
- const ac=audioBus(),src=ac.createMediaStreamSource(s),node=ac.createAnalyser()
- node.fftSize=1024;src.connect(node)
- const data=new Float32Array(1024)
- return {src,read(){
- node.getFloatTimeDomainData(data)
- let peak=0;for(const v of data)peak=Math.max(peak,Math.abs(v))
- return Math.max(0,Math.min(1,1+20*Math.log10(peak||1e-6)/60))
- }}
-}
 setInterval(()=>{
- if(targetMic!==micStream){micMeter?.src.disconnect();targetMic=micStream;micMeter=meter(micStream)}
- if(targetSys!==feed){sysMeter?.src.disconnect();targetSys=feed;sysMeter=meter(feed)}
- for(const [id,m] of [['micMeter',micMeter],['sysMeter',sysMeter]]){
- const peak=m?.read()||0;$(id).style.width=(peak*100)+'%';$(id).parentNode.title=peak?Math.round(60*peak-60)+' dBFS':'无输入'
+ for(const [id,val] of [['micMeter',micStream?levels[0]:0],['sysMeter',nativeFeed?levels[1]:0]]){
+ const peak=Math.max(0,Math.min(1,1+20*Math.log10(val||1e-6)/60))
+ $(id).style.width=(peak*100)+'%';$(id).parentNode.title=peak?Math.round(60*peak-60)+' dBFS':'无输入'
  }
 },80)
 let measuredTrack,probe,inputCount=0
@@ -94,7 +82,7 @@ async function monitor(track){
  if(track===measuredTrack)return
  measuredTrack=track;const old=probe;probe=null;inputCount=0
  if(old){old.reader.cancel().catch(()=>{});old.clone.stop()}
- if(!track||typeof MediaStreamTrackProcessor==='undefined')return
+ if(nativeFeed||!track||typeof MediaStreamTrackProcessor==='undefined')return
  try{
  const clone=track.clone(),reader=new MediaStreamTrackProcessor({track:clone,maxBufferSize:1}).readable.getReader()
  const self=probe={clone,reader}
@@ -111,7 +99,7 @@ function frames(v){const stat=v.getVideoPlaybackQuality();return stat.totalVideo
 setInterval(()=>{
  const now=performance.now(),dt=(now-previousTime)/1000
  previousTime=now
- const input=probe?inputCount:frames(pv),output=frames(player)
+ const input=nativeFeed?levels[2]:probe?inputCount:frames(pv),output=frames(player)
  const rate=window.sent*8/1e6/dt;window.sent=0
  $('inFPS').textContent=feed&&prevFeed===feed?Math.max(0,Math.round((input-prevFrame)/dt))+' fps':'—'
  metricTick(now,dt,parseInt($('inFPS').textContent),output,rate)

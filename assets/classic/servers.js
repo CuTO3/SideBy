@@ -9,7 +9,7 @@ function setMode(id,title){
  $('other').disabled=false; $('other').lastChild.textContent=id?' 观看朋友':' 编码回放'
  $('empty').textContent=id?'等待其他人共享画面':'先选择画面并开始本机测试'
  $('watch').textContent=id?'观看':'开始回放'
- $('say').placeholder='仅本机弹幕 · Enter 发送'
+ $('say').placeholder=id?'房间弹幕 · Enter 发送':'仅本机弹幕 · Enter 发送'
  player.muted=!id
  $('password').value='';$('number').value='';$('rooms').replaceChildren()
 }

@@ -29,6 +29,9 @@ for(const action of ['create','join'])on(action,async()=>{
 on('copy',async()=>{await call('copy',$('room').textContent);msg('已复制房间号，密码请另行告知')})
 on('exit',async()=>{closeAudio();stop();if(offline)return location.reload();leave();await send('leave')})
 async function control([op,a,b,c,title,...rest]){
+ if(op==='captureError'){stop();return msg('采集停止 · '+a)}
+ if(op==='micError'){micOff();return msg('开麦失败 · '+a)}
+ if(op==='chat'){if(a!==user&&enabled)drawLine(a+'  '+b);return}
  statsControl(op,a,b,c,title,...rest)
  net(op,a)
  if(op==='fullscreen')return setFull(a)
@@ -82,6 +85,7 @@ function state(){
  $('note').textContent=chosen?.[0].startsWith('window:')?'仅采集所选窗口。系统声音包含所有应用，回放默认静音。':'整个屏幕会包含通知。系统声音包含所有应用的声音。'
 }
 function discard(){
+ nativeStop()
  if(window.updateTools)monitor(null);
  clearTimeout(demoTimer);if(document.body.classList.contains("floating"))call("mini",false);
  seq++;if(feed)feed.getTracks().forEach(t=>t.stop())
@@ -105,13 +109,12 @@ async function capture(item){
  const [h,f]=mode
  $('status').textContent='正在获取画面…'
  try{
- if(src!=='demo')await call('select',src)
- const s=src==="demo"?demoStream(h,f):await navigator.mediaDevices.getDisplayMedia({video:{height:{ideal:h,max:h},width:{ideal:Math.round(h*16/9),max:Math.round(h*16/9)},frameRate:{ideal:f,max:f}},audio:$('sound').checked})
+ const s=src==="demo"?demoStream(h,f):await nativePreview(src,h,f,mode[2],$('sound').checked)
  if(seq!==id){s.getTracks().forEach(t=>t.stop());return}
  feed=s;chosen=item
  const vt=s.getVideoTracks()[0]
  vt.onended=()=>{if(feed===s){stop();msg('画面来源已关闭，采集已停止')}}
- if($('sound').checked&&!s.getAudioTracks().length){$('sound').checked=false;msg('系统声音不可用，当前仅预览画面')}
+ if(src==='demo'&&$('sound').checked&&!s.getAudioTracks().length){$('sound').checked=false;msg('系统声音不可用，当前仅预览画面')}
  pv.srcObject=new MediaStream([vt]);state();tab(true);await pv.play()
  }catch(e){if(seq===id){stop();msg('无法采集，请还原窗口或重新选择来源。'+error(e))}}
 }
@@ -175,6 +178,11 @@ function record(){
  if(rec&&rec.state!=='inactive')rec.stop()
  let first=true
  const rate=rateNow=throughput()
+ if(nativeFeed){
+   call('encode',true,mode[0],mode[1],rate)
+   rec={state:'recording',stop(){this.state='inactive';call('encode',false)}}
+   return
+ }
  const audio=stream.getAudioTracks().length
  const mimeType='video/webm;codecs=vp8'+(audio?',opus':'')
  const m=rec=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:rate*1000,audioBitsPerSecond:96000})
@@ -436,13 +444,13 @@ async function changeQuality(){
  mode=[h,f,rate];if(stream)record();return
  }
  try{
- await feed.getVideoTracks()[0].applyConstraints({height:{max:h,ideal:h},width:{max:Math.round(h*16/9),ideal:Math.round(h*16/9)},frameRate:{ideal:f,max:f}})
+ if(nativeFeed)await call('quality',h,f);else await feed.getVideoTracks()[0].applyConstraints({height:{max:h,ideal:h},width:{max:Math.round(h*16/9),ideal:Math.round(h*16/9)},frameRate:{ideal:f,max:f}})
  mode=[h,f,rate]
  if(stream)record()
  }catch{msg('来源不支持此画质，请重新选择画面')}
 }
 
-let voiceCtx,encoder,inputNode,micStream,micEpoch=0,worklet,clock=0,muted=false
+let voiceCtx,micStream,micEpoch=0,muted=false
 const speakers=new Map(),talking=new Map(),volumes=new Map()
 function setVoiceGain(name){
  const state=speakers.get(name)
@@ -465,7 +473,7 @@ function volumeControl(name){
  show();row.append(slider,readout);return row
 }
 function audioBus(){
- if(!voiceCtx){voiceCtx=new AudioContext({sampleRate:48000,latencyHint:'interactive'});worklet=null}
+ if(!voiceCtx){voiceCtx=new AudioContext({sampleRate:48000,latencyHint:'interactive'})}
  if(voiceCtx.state==='suspended')voiceCtx.resume()
  return voiceCtx
 }
@@ -477,44 +485,22 @@ setInterval(()=>{
  for(const el of $('people').querySelectorAll('.person'))el.classList.toggle('talking',(talking.get(el.dataset.user)||0)>Date.now())
 },150)
 function micOff(signal=true){
- micEpoch++
- if(encoder&&encoder.state!=='closed')encoder.close()
- encoder=null;inputNode?.disconnect();inputNode=null
- micStream?.getTracks().forEach(t=>t.stop());micStream=null
+ micEpoch++;micStream=null;call('mic',false)
  $('mic').checked=false;$('micLabel').textContent='麦克风'
  if(signal&&!lost)send('mic','off')
 }
 function closeAudio(){
  micOff(false)
  for(const s of speakers.values())if(s.dec.state!=='closed')s.dec.close()
- volumes.clear();talking.clear();speakers.clear();voiceCtx?.close();voiceCtx=null;worklet=null
+ volumes.clear();talking.clear();speakers.clear();voiceCtx?.close();voiceCtx=null
 }
 $('mic').onchange=async()=>{
  if(!$('mic').checked)return micOff()
  const id=++micEpoch
  try{
- const ac=audioBus()
- await (worklet??=ac.audioWorklet.addModule('mic.js'))
- if(id!==micEpoch)return
- const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})
- if(id!==micEpoch){s.getTracks().forEach(t=>t.stop());return}
- micStream=s;s.getAudioTracks()[0].onended=()=>{if(micStream===s)micOff()}
- encoder=new AudioEncoder({output:chunk=>{
- if(id!==micEpoch||lost)return
- const data=new Uint8Array(chunk.byteLength+2);data[0]=2;data[1]=(talking.get(user)||0)>Date.now()?1:0
- chunk.copyTo(data.subarray(2));live.packet(data)
- },error:()=>{if(id===micEpoch){micOff();msg('语音编码失败')}}})
- encoder.configure({codec:'opus',numberOfChannels:1,sampleRate:48000,bitrate:24000,opus:{frameDuration:40000}})
- const node=inputNode=new AudioWorkletNode(ac,'room-mic',{channelCount:1,channelCountMode:'explicit'})
- node.port.onmessage=({data})=>{
- if(id!==micEpoch||lost||!encoder||encoder.encodeQueueSize>4)return
- let sum=0;for(const x of data)sum+=x*x
- setTalk(user,sum/data.length>.00012)
- const frame=new AudioData({format:'f32',sampleRate:48000,numberOfFrames:data.length,numberOfChannels:1,timestamp:clock+=40000,data})
- encoder.encode(frame);frame.close()
- }
- ac.createMediaStreamSource(s).connect(node);node.connect(ac.destination)
- $('micLabel').textContent='麦克风已开启';send('mic','on')
+   await call('mic',true)
+   if(id!==micEpoch)return
+   micStream=true;$('micLabel').textContent='麦克风已开启';send('mic','on')
  }catch(e){if(id===micEpoch){micOff();msg('开麦失败 · '+error(e))}}
 }
 function voicePacket(d){
@@ -612,7 +598,12 @@ $('chat').onsubmit=e=>{
  const text=$('say').value.trim()
  if(!text)return
  if(!enabled)toggleDan(true)
- if(above){call('line',text,$('tone').value);$('say').value='';if(fullscreen)$('say').blur();return}
+ if(remoteID)send('chat',text)
+ drawLine(text)
+ $('say').value='';if(fullscreen){$('say').blur();reveal()}
+}
+function drawLine(text){
+ if(above){call('line',text,$('tone').value);return}
  const now=performance.now()
  const w=$('stage').clientWidth,h=$('stage').clientHeight
  const count=Math.max(1,Math.min(6,Math.floor(h*.56/38)))
@@ -626,7 +617,6 @@ $('chat').onsubmit=e=>{
  laneEnd[lane]=now+delay+(width+45)/speed
  const anim=el.animate([{transform:'translateX('+w+'px)'},{transform:'translateX(-'+(width+4)+'px)'}],{duration:(w+width+4)/speed,delay,fill:'both'})
  anim.onfinish=()=>el.remove()
- $('say').value='';if(fullscreen){$('say').blur();reveal()}
 }
 document.addEventListener('keydown',e=>{
  if(e.isComposing||$('desk').hidden||$('picker').open)return

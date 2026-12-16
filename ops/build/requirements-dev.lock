@@ -13,11 +13,12 @@ pycparser==3.12
 pygments==2.21.0
 pyinstaller==6.22.3
 pyinstaller-hooks-contrib==2026.11
-pyside6-essentials==6.12.1
+pyside6-addons==6.10.2
+pyside6-essentials==6.10.2
 pytest==9.2.0
 pywin32-ctypes==0.2.3
 ruff==0.17.7
 setuptools==84.2.1
-shiboken6==6.12.1
+shiboken6==6.10.2
 soundcard==0.4.6
 windows-capture==2.0.1
