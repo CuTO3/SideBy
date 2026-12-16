@@ -31,6 +31,8 @@ class Session:
             self.status.setText("请填写地址和昵称")
             return
         self.offline = False
+        for field in (self.host, self.port, self.token, self.nick):
+            field.setReadOnly(True)
         self.connect_btn.setEnabled(False)
         self.back.show()
         self.status.setText("正在连接…")
@@ -287,5 +289,7 @@ class Session:
         self.stack.setCurrentIndex(0)
         self.back.hide()
         self.pw.clear()
+        for field in (self.host, self.port, self.token, self.nick):
+            field.setReadOnly(False)
         self.connect_btn.setEnabled(True)
         self.status.setText("本机就绪")

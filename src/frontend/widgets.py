@@ -95,6 +95,7 @@ class Canvas(QWidget):
 
     def note(self, text):
         self.notes.append((time.monotonic(), text, len(self.notes) % 5))
+        self.notes = self.notes[-30:]
 
     def paintEvent(self, event):
         p = QPainter(self)

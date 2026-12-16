@@ -19,6 +19,7 @@ class Studio:
 
     def sources(self) -> None:
         self.source.clear()
+        self.source.setMinimumWidth(1)
         for i in range(len(QApplication.screens())):
             self.source.addItem("整个屏幕  " + str(i + 1), {"monitor_index": i + 1})
         user = ctypes.windll.user32

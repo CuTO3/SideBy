@@ -18,9 +18,7 @@ class Pages:
         page, outer = panel(True, 0, "")
         hero, left = panel()
         hero.setFixedSize(420, 480)
-        hero.setStyleSheet(
-            "QFrame#panel{background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #303a76,stop:1 #182039)}"
-        )
+        hero.setObjectName("hero")
         logo = QLabel()
         pix = QPixmap(160, 160)
         pix.fill(Qt.transparent)

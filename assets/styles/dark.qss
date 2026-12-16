@@ -22,3 +22,5 @@ QSlider::handle:horizontal{background:#cbd5ff;width:12px;margin:-5px 0;border-ra
 QCheckBox::indicator{width:16px;height:16px;border:1px solid #526182;border-radius:5px;background:#242b40}
 QCheckBox::indicator:checked{background:#6a76ff;border:2px solid #a1acff}
 QScrollBar:vertical{width:6px;background:transparent}QScrollBar::handle:vertical{background:#3f4966;border-radius:3px}
+QFrame#hero{border-radius:15px;background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #303a76,stop:1 #182039)}
+QComboBox::drop-down{border:none;width:23px;background:transparent}

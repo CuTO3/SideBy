@@ -110,5 +110,13 @@ class Window(Pages, Session, Studio, QWidget):
             self.showNormal()
 
     def closeEvent(self, event):
+        # 退出时让采集设备和解码器先释放句柄，避免解释器关闭时仍有原生回调。
+        workers = [
+            getattr(x, "thread", None) for x in (self.conn, self.share, self.player, self.mix)
+        ]
         self.switch_server()
+        deadline = time.monotonic() + 1.5
+        for worker in workers:
+            if worker and worker.is_alive():
+                worker.join(max(0, deadline - time.monotonic()))
         event.accept()
