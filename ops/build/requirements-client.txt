@@ -1,0 +1,9 @@
+av==19.1.0
+cffi==2.1.1
+numpy==2.5.5
+opencv-python==5.1.0.95
+pycparser==3.12
+pyside6-essentials==6.12.1
+shiboken6==6.12.1
+soundcard==0.4.6
+windows-capture==2.0.1

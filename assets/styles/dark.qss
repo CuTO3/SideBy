@@ -1,0 +1,24 @@
+QWidget{font:14px "Microsoft YaHei UI";color:#e3e8f7;background:#0e1018}
+QFrame#panel,QWidget#panel{background:#181c28;border-radius:15px}
+QLabel,QCheckBox{background:transparent}
+QLabel#title{font-size:24px;font-weight:700}
+QLabel#brand{font-size:17px;font-weight:700}
+QLabel#sub{color:#9caaca;font-size:13px}
+QLabel#mint{color:#60e1c7}
+QPushButton,QLineEdit,QComboBox{background:#252b3d;border:1px solid #343c53;border-radius:8px;padding:9px 11px}
+QPushButton:hover,QComboBox:hover,QLineEdit:focus{background:#303853;border-color:#707ffc}
+QPushButton:disabled,QComboBox:disabled{color:#717d99}
+QPushButton#primary{background:#6269ed;color:white;font-weight:600}
+QPushButton#primary:hover{background:#787fff}
+QPushButton#flat{border:none;background:transparent;padding:6px}
+QPushButton#flat:hover{background:#343c53}
+QPushButton:checked,QPushButton#active{background:#333d66;color:#94f4e0;border-color:#6676dd}
+QPushButton#danger{background:#b73d5a}
+QComboBox QAbstractItemView{background:#222839;selection-background-color:#404a78;padding:5px}
+QScrollArea{border:none;background:transparent}
+QSlider::groove:horizontal{background:#373d52;height:4px;border-radius:2px}
+QSlider::sub-page:horizontal{background:#717efc}
+QSlider::handle:horizontal{background:#cbd5ff;width:12px;margin:-5px 0;border-radius:6px}
+QCheckBox::indicator{width:16px;height:16px;border:1px solid #526182;border-radius:5px;background:#242b40}
+QCheckBox::indicator:checked{background:#6a76ff;border:2px solid #a1acff}
+QScrollBar:vertical{width:6px;background:transparent}QScrollBar::handle:vertical{background:#3f4966;border-radius:3px}

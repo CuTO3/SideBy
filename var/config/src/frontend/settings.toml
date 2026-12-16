@@ -1,0 +1,16 @@
+version = 1
+width = 1200
+height = 780
+min_width = 1010
+min_height = 690
+refresh_ms = 5000
+render_ms = 16
+report_ms = 1000
+report_ttl = 4
+danmaku_seconds = 7
+port = 28600
+max_volume = 150
+kbps = [1800, 4000, 6000, 9000, 15000]
+resolutions = [540,720,900,1080,1440]
+frame_rates = [24,30,45,60]
+
