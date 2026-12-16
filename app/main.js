@@ -16,16 +16,16 @@ function event(s,d){
  if(d[0]==='disconnect')reset()
  win.webContents.send('event','control',d)
 }
-const sources=()=>desktopCapturer.getSources({types:['screen'],thumbnailSize:{width:0,height:0}})
+const sources=(type,thumb=false)=>desktopCapturer.getSources({types:[type],thumbnailSize:thumb?{width:360,height:202}:{width:0,height:0}})
 app.whenReady().then(()=>{
- win=new BrowserWindow({width:1000,height:760,minWidth:820,minHeight:630,backgroundColor:'#101621',autoHideMenuBar:true,webPreferences:{backgroundThrottling:false,preload:path.join(__dirname,'preload.js'),contextIsolation:true,sandbox:true}})
+ win=new BrowserWindow({width:1180,height:790,minWidth:920,minHeight:680,backgroundColor:'#101621',autoHideMenuBar:true,webPreferences:{backgroundThrottling:false,preload:path.join(__dirname,'preload.js'),contextIsolation:true,sandbox:true}})
  win.setMenu(null);win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
  win.webContents.on('will-navigate',e=>e.preventDefault())
  win.webContents.on('did-start-navigation',reset)
  session.defaultSession.setDisplayMediaRequestHandler(async(req,cb)=>{
  let id=source;source=null
- if(!id||!auth||req.frame!==win.webContents.mainFrame)return cb({})
- try{let video=(await sources()).find(x=>x.id===id);cb(video?{video,audio:'loopback'}:{})}catch{cb({})}
+ if(!id||req.frame!==win.webContents.mainFrame)return cb({})
+ try{let video=(await sources(id.split(':')[0])).find(x=>x.id===id);cb(video?(req.audioRequested?{video,audio:'loopback'}:{video}):{})}catch{cb({})}
  })
  session.defaultSession.setPermissionRequestHandler((wc,p,cb,d)=>cb(wc===win.webContents&&(p==='display-capture'||(p==='media'&&d.mediaTypes?.every(x=>x==='audio')))))
  win.loadFile(path.join(__dirname,'index.html'))
@@ -33,6 +33,11 @@ app.whenReady().then(()=>{
 app.on('window-all-closed',()=>{reset();app.quit()})
 ipcMain.handle('call',async(e,k,...args)=>{
  if(e.senderFrame!==win.webContents.mainFrame)throw Error('禁止访问')
+ if(k==='sources'){
+ const type=args[0]==='window'?'window':'screen'
+ return (await sources(type,!!args[1])).filter(x=>x.id!==win.getMediaSourceId()).map(x=>[x.id,x.name,!args[1]||x.thumbnail.isEmpty()?'':x.thumbnail.toDataURL()])
+ }
+ if(k==='select'){if(!/^(screen|window):/.test(args[0]))throw Error('请选择来源');source=args[0];return}
  if(k==='saved')return saved()?.address||''
  if(k==='forget'){reset();fs.rmSync(profile(),{force:true});return}
  if(k==='server'){
@@ -58,8 +63,7 @@ ipcMain.handle('call',async(e,k,...args)=>{
  if(!socket)throw Error('请连接服务器')
  if(k==='command'){socket.command(...args);return}
  if(!auth)throw Error('请先加入房间')
- if(k==='screens')return (await sources()).map(x=>[x.id,x.name])
- if(k==='select'){source=args[0];return}
+
  if(k==='copy'){clipboard.writeText(args[0]);return}
 })
 ipcMain.on('packet',(e,data)=>{
