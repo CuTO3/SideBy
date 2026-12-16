@@ -11,4 +11,3 @@ try {
         if ($LASTEXITCODE) { throw 'relay build failed' }
     }
 } finally { Pop-Location }
-

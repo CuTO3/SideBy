@@ -53,4 +53,3 @@ $env:SIDEBY_TEST_RELAY = (Resolve-Path .\dist\SidebyRelay\SidebyRelay.exe).Path
 ## 版本记录
 
 0.0 是立项记录。0.1.0 至 0.7.1 的 11 份快照按本地源码归档重建，提交时间为整理时间。早期固定服务器地址和证书指纹已改为环境变量。历史标签用于回顾，未重新部署。
-
