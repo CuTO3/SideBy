@@ -1,0 +1,10 @@
+# 仅调节本机性能，协议采样率、声道和分包格式保持固定。
+encoder_threads = 6
+preview_fps = 30
+capture_timeout = 8
+cluster_ms = 45
+audio_buffer_ms = 160
+video_buffer_chunks = 24
+speech_threshold = 0.02
+system_kbps = 96
+voice_kbps = 24
