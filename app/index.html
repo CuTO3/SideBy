@@ -16,7 +16,7 @@
   <path d="M4.925 19.067a10 10 0 0 1 0-14.134" />
   <path d="M7.753 16.239a6 6 0 0 1 0-8.478" />
   <circle cx="12" cy="12" r="2" />
-</svg></i>CuCl <span>Live</span></strong><div class="grow"></div><span id="who"></span><span id="room"></span><button id="copy" hidden><svg
+</svg></i>CuCl <span>Live</span></strong><div class="grow"></div><small id="network"></small><span id="who"></span><span id="room"></span><button id="copy" hidden><svg
   class="lucide lucide-copy"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -62,7 +62,7 @@
   <line x1="6" x2="6.01" y1="6" y2="6" />
   <line x1="6" x2="6.01" y1="18" y2="18" />
 </svg> 切换服务器</button></header>
-<div id="welcome"><aside><div class="scene"><div class="sun"></div><div class="hill"></div><div class="hill second"></div><div class="hill third"></div><div class="glass"><svg
+<div id="welcome"><aside id="landing"><div class="scene"><div class="sun"></div><div class="hill"></div><div class="hill second"></div><div class="hill third"></div><div class="glass"><svg
   class="lucide lucide-monitor-play"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -97,16 +97,16 @@
   <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
   <circle cx="12" cy="12" r="1" />
   <path d="M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0" />
-</svg> 仅在本机预览</button></aside>
+</svg> 仅在本机预览</button></aside><aside id="directory" hidden><div class="row"><h2 class="grow">服务器房间</h2><small id="roomCount"></small><button id="reloadRooms">刷新</button></div><div id="rooms">正在获取房间列表…</div></aside>
 <div class="forms"><section id="login"><h2>连接服务器</h2><p>首次连接请向服务器所有者获取 Token。</p><form id="form">
 <label>服务器地址和端口</label><input id="address" placeholder="live.example.com:28600" required autocomplete="off" autofocus>
 <label>服务器 Token</label><input type="password" id="token" autocomplete="off" placeholder="粘贴完整 Token">
 <div class="row"><label class="fill"><input type="checkbox" id="remember" checked> 在本机加密记住</label><button type="button" id="forget" hidden>忘记服务器</button></div><br><button class="primary" id="signin">连接服务器</button></form></section>
 <section id="lobby" hidden><h2>进入房间</h2><small id="headline"></small>
 <label>昵称</label><input id="nick" maxlength="20" placeholder="房间内显示的名字">
-<label>房间号 · 创建时留空，加入时填写</label><input id="number" maxlength="6" inputmode="numeric" placeholder="六位数字">
-<label>房间密码 · 可选</label><input type="password" id="password" maxlength="32" placeholder="留空创建无密码房间">
-<p>进入后可自由共享和观看。最后一人离开后，房间自动关闭。</p>
+<label>房间名 · 创建时可填</label><input id="titleRoom" maxlength="26" placeholder="默认使用昵称"><label>房间号 · 加入时填写</label><input id="number" maxlength="6" inputmode="numeric" placeholder="六位数字">
+<label>房间密码 · 可选</label><input type="password" id="password" maxlength="32" placeholder="房间密码，可留空">
+<p>房间名对同一服务器的成员可见。</p>
 <div class="row"><button class="primary" id="create">创建房间</button><button id="join">加入房间</button></div></section>
 </div></div>
 <main id="desk" hidden>
@@ -191,7 +191,7 @@
   <line x1="8" x2="16" y1="21" y2="21" />
   <line x1="12" x2="12" y1="17" y2="21" />
 </svg> 整个屏幕</button></div></div><video id="preview" autoplay muted playsinline hidden></video></div>
-<div id="remote" hidden><small id="empty">等待房间成员共享屏幕</small><video id="player" autoplay playsinline controls hidden></video></div></div>
+<div id="remote" hidden><small id="empty">等待房间成员共享屏幕</small><video id="player" playsinline controls hidden></video></div></div>
 <div class="row strip" id="localBar"><span class="grow" id="dimensions">本机预览静音</span><button id="endPreview" disabled><svg
   class="lucide lucide-x"
   xmlns="http://www.w3.org/2000/svg"
@@ -223,8 +223,8 @@
   <path d="M3 16v3a2 2 0 0 0 2 2h3" />
   <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
 </svg></button></div>
-<div class="row strip" hidden id="remoteBar"><select id="pick" class="grow"></select><button class="primary" id="watch">观看</button><small id="stats"></small></div>
-<div id="people"></div></article>
+<div class="row strip" hidden id="remoteBar"><select id="pick" class="grow"></select><button class="primary" id="watch">观看</button><select id="buffer" title="观看缓冲"><option value=".2">低延迟</option><option selected value=".45">均衡</option><option value=".85">抗抖动</option></select><small id="stats"></small></div>
+<div class="row voicebar"><div id="people" class="grow"></div><button id="mute">静音他人</button></div></article>
 <section class="settings"><h2>共享设置</h2><label>画面来源</label><button id="choose"><svg
   class="lucide lucide-panels-top-left"
   xmlns="http://www.w3.org/2000/svg"
@@ -253,7 +253,7 @@
   stroke-linejoin="round"
 >
   <path d="m6 9 6 6 6-6" />
-</svg></button><label>画质与帧率</label><select id="quality"><option value="720,30,1800">720p · 30 fps · 1.8 Mbps</option><option selected value="720,60,3000">720p · 60 fps · 3 Mbps</option><option value="720,60,2200">720p · 60 fps · 2.2 Mbps</option><option value="1080,30,3600">1080p · 30 fps · 3.6 Mbps</option><option value="1080,60,6000">1080p · 60 fps · 6 Mbps</option><option value="1440,30,8000">2K · 30 fps · 8 Mbps</option><option value="1440,60,12000">2K · 60 fps · 12 Mbps</option></select>
+</svg></button><label>分辨率上限 / 帧率上限</label><div class="row"><select id="quality"><option value="360" >360p</option><option value="480" >480p</option><option value="540" >540p</option><option value="720" selected>720p</option><option value="900" >900p</option><option value="1080" >1080p</option><option value="1440" >1440p</option><option value="2160" >2160p</option></select><select id="fps"><option value="15" >15 fps</option><option value="24" >24 fps</option><option value="30" >30 fps</option><option value="45" >45 fps</option><option value="50" >50 fps</option><option value="60" selected>60 fps</option><option value="90" >90 fps</option><option value="120" >120 fps</option></select></div><label>视频目标码率 · 拥堵时自动降低</label><select id="rate"><option value="350" >0.35 Mbps</option><option value="550" >0.55 Mbps</option><option value="800" >0.8 Mbps</option><option value="1000" >1 Mbps</option><option value="1200" >1.2 Mbps</option><option value="1500" >1.5 Mbps</option><option value="1800" >1.8 Mbps</option><option value="2200" selected>2.2 Mbps</option><option value="2500" >2.5 Mbps</option><option value="3000" >3 Mbps</option><option value="3600" >3.6 Mbps</option><option value="4500" >4.5 Mbps</option><option value="6000" >6 Mbps</option><option value="8000" >8 Mbps</option><option value="10000" >10 Mbps</option><option value="12000" >12 Mbps</option><option value="16000" >16 Mbps</option><option value="20000" >20 Mbps</option></select>
 <hr><label class="toggle"><svg
   class="lucide lucide-volume-2"
   xmlns="http://www.w3.org/2000/svg"
@@ -284,8 +284,8 @@
   <path d="M12 19v3" />
   <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
   <rect x="9" y="2" width="6" height="13" rx="3" />
-</svg> 麦克风<input type="checkbox" id="mic"></label><p id="note">系统声音会包含其他应用的声音。</p><div class="grow"></div>
-<div id="share" hidden><span id="count"></span></div><button id="start" class="primary" disabled>开始共享</button></section></main>
+</svg> <span id="micLabel">麦克风</span><input type="checkbox" id="mic"></label><p id="note">系统声音会包含其他应用的声音。</p><div class="grow"></div>
+<div id="share" hidden><small id="count"></small> <small id="throughput"></small></div><button id="start" class="primary" disabled>开始共享</button></section></main>
 <dialog id="picker"><div class="row"><h2 class="grow">选择画面来源</h2><button id="refresh" title="刷新"><svg
   class="lucide lucide-refresh-cw"
   xmlns="http://www.w3.org/2000/svg"

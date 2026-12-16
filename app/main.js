@@ -7,15 +7,40 @@ function saved(){
  try{return JSON.parse(fs.readFileSync(profile(),'utf8'))}catch{return null}
 }
 let win,auth,source
-function reset(){socket?.destroy();socket=null;auth=false;source=null}
+let target,ticket,generation=0,retrying=false
+function reset(){
+ generation++;target=ticket=null;retrying=false;socket?.destroy();socket=null;auth=false;source=null
+}
+function notify(...args){if(!win.isDestroyed())win.webContents.send('event','control',args)}
+async function recover(){
+ const gen=generation
+ if(!target)return
+ retrying=true
+ for(const delay of [600,1200,2000,3000,5000,7000,8000,9000,10000]){
+ if(gen!==generation)return
+ notify('retry',Math.ceil(delay/1000))
+ await new Promise(r=>setTimeout(r,delay))
+ if(gen!==generation)return
+ try{
+ const s=await dial(target,event)
+ if(gen!==generation){s.destroy();return}
+ socket=s;retrying=false
+ if(ticket)s.command('resume',...ticket)
+ else notify('back')
+ return
+ }catch{}
+ }
+ if(gen===generation){reset();notify('failed')}
+}
 function event(s,d){
  if(s!==socket||win.isDestroyed())return
- if(Buffer.isBuffer(d))return win.webContents.send('event','V',d)
- if(d[0]==='room')auth=true
- if(d[0]==='left')auth=false
- if(d[0]==='disconnect')reset()
- win.webContents.send('event','control',d)
+ if(Buffer.isBuffer(d))return win.webContents.send('event',d[0]===2?'audio':'V',d)
+ if(d[0]==='room'){auth=true;ticket=d[3]?[d[1],d[2],d[3]]:null;s.command('voice');d[3]=null}
+ if(['left','expired'].includes(d[0])){auth=false;ticket=null}
+ if(d[0]==='disconnect'){socket=null;auth=false;source=null;notify('offline',d[1]);recover();return}
+ notify(...d)
 }
+
 const sources=(type,thumb=false)=>desktopCapturer.getSources({types:[type],thumbnailSize:thumb?{width:360,height:202}:{width:0,height:0}})
 app.whenReady().then(()=>{
  win=new BrowserWindow({width:1180,height:790,minWidth:920,minHeight:680,backgroundColor:'#101621',autoHideMenuBar:true,webPreferences:{backgroundThrottling:false,preload:path.join(__dirname,'preload.js'),contextIsolation:true,sandbox:true}})
@@ -56,12 +81,14 @@ ipcMain.handle('call',async(e,k,...args)=>{
  if(!safeStorage.isEncryptionAvailable())throw Error('系统加密不可用，请取消记住服务器')
  fs.writeFileSync(profile(),JSON.stringify({address,sealed:safeStorage.encryptString(token).toString('base64')}))
  }else if(old?.address===address)fs.rmSync(profile(),{force:true})
- socket=nextSocket;return address
+ target=next;socket=nextSocket;return address
  }catch(err){nextSocket.destroy();throw err}
  }
  if(k==='logout'){reset();return}
- if(!socket)throw Error('请连接服务器')
- if(k==='command'){socket.command(...args);return}
+ if(!socket){if(k==='command'&&args[0]==='leave'){reset();notify('failed');return}
+ if(retrying&&k==='command')return
+ throw Error('请连接服务器')}
+ if(k==='command'){if(args[0]==='leave')ticket=null;socket.command(...args);return}
  if(!auth)throw Error('请先加入房间')
 
  if(k==='copy'){clipboard.writeText(args[0]);return}
