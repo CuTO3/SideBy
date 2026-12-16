@@ -160,7 +160,7 @@
   <path d="m16 15-3-3 3-3" />
 </svg></button></div><div id="people" class="grow"></div><button id="mute" hidden>静音他人</button></section>
 <article>
-<div class="row strip"><div class="tabs"><button id="mine" class="active"><svg
+<div class="row strip"><strong id="nowViewing">我的画面</strong><div class="tabs"><button id="mine" class="active"><svg
   class="lucide lucide-monitor"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -350,7 +350,7 @@
   <path d="M3 16v3a2 2 0 0 0 2 2h3" />
   <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
 </svg></button></div>
-<div id="metrics"><div>采集帧率<b id="inFPS">—</b></div><div>预计帧率<b id="outFPS">—</b></div><div>预计延迟<b id="loss">—</b></div><div><span id="rateTitle">编码速率</span><b id="bps">—</b></div><canvas id="trend" width="240" height="64" title="最近 30 秒的编码速率"></canvas></div><form id="chat"><button type="button" id="danToggle" aria-pressed="true" title="隐藏弹幕">弹</button><button id="overlay" type="button" aria-pressed="false" title="在当前显示器顶部显示弹幕，鼠标穿透">游戏上层</button><input class="grow" id="say" maxlength="60" autocomplete="off" placeholder="发一条本机弹幕，按 Enter 发送"><select id="tone" title="弹幕颜色"><option value="#ffffff">白色</option><option value="#80ffdd">薄荷</option><option value="#ffd97c">金色</option><option value="#ff9fc3">粉色</option><option value="#96caff">天蓝</option></select><button class="primary" type="submit">发送</button></form></article>
+<div id="metrics"><div id="idleMsg">暂无观众，已暂停编码</div><div>采集帧率<b id="inFPS">—</b></div><div>预计帧率<b id="outFPS">—</b></div><div>预计延迟<b id="loss">—</b></div><div><span id="rateTitle">编码速率</span><b id="bps">—</b></div><canvas id="trend" width="240" height="64" title="最近 30 秒的编码速率"></canvas></div><form id="chat"><button type="button" id="danToggle" aria-pressed="true" title="隐藏弹幕">弹</button><button id="overlay" type="button" aria-pressed="false" title="在当前显示器顶部显示弹幕，鼠标穿透">游戏上层</button><input class="grow" id="say" maxlength="60" autocomplete="off" placeholder="发一条本机弹幕，按 Enter 发送"><select id="tone" title="弹幕颜色"><option value="#ffffff">白色</option><option value="#80ffdd">薄荷</option><option value="#ffd97c">金色</option><option value="#ff9fc3">粉色</option><option value="#96caff">天蓝</option></select><button class="primary" type="submit">发送</button></form></article>
 <section class="settings"><h2>画面来源</h2><button id="choose"><svg
   class="lucide lucide-panels-top-left"
   xmlns="http://www.w3.org/2000/svg"

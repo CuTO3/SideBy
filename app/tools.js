@@ -120,12 +120,12 @@ setInterval(()=>{
  let seconds=Math.floor(((pausedAt||now)-begin)/1000)
  $('clock').textContent=[Math.floor(seconds/60),seconds%60].map(x=>String(x).padStart(2,'0')).join(':')
  }
- historyRates.push(stream?rate:0)
+ historyRates.push(stream&&viewers?rate:remoteID&&watching?parseFloat($('bps').textContent)||0:0)
  if(historyRates.length>30)historyRates.shift()
  const g=$('trend').getContext('2d'),max=Math.max(1,...historyRates)*1.12
  g.clearRect(0,0,240,64);g.beginPath()
  g.moveTo(0,60);historyRates.forEach((v,i)=>g.lineTo(240-(historyRates.length-1-i)*8,60-v*56/max))
- g.strokeStyle=stream?'#51dfbf':'#434961';g.lineWidth=3;g.stroke()
+ g.strokeStyle=stream||watching?'#51dfbf':'#434961';g.lineWidth=3;g.stroke()
  g.lineTo(240,64);g.lineTo(0,64);g.fillStyle='#5ce0c01c';g.fill()
 },1000)
 updateTools()

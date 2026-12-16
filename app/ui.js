@@ -54,7 +54,7 @@ async function control([op,a,b,c,title,...rest]){
  if(waiting&&liveNames.includes(waiting)){watching=true;$('watch').classList.add('stopBtn');watchTarget=waiting;waiting='';$('pick').value=watchTarget;$('pick').disabled=true;$('watch').textContent=remoteID?'停止观看':'停止回放';syncVideo()}
  if(!liveNames.length)$('pick').add(new Option(remoteID?'暂无其他共享':'未开始测试',''))
  }
- if(op==='ended'){let prev=watchTarget;leave();if(remoteID){waiting=prev;msg('对方已暂停共享');setTimeout(()=>{if(waiting===prev)waiting=''},75000)}else{tab(true);msg('本机测试已结束')}}
+ if(op==='ended'){let prev=watchTarget;leave();if(remoteID){waiting='';tab(true);msg('对方已停止共享，已返回我的画面')}else{tab(true);msg('本机测试已结束')}}
  if(op==='refresh'){viewers=Math.max(1,viewers);if(remoteID)setTimeout(()=>{if(stream&&viewers&&!lost){const [h,f]=resolveMode();if(h!==mode[0]||f!==mode[1])changeQuality();else record()}},90);else record()}
 }
 
@@ -197,7 +197,7 @@ function leave(){
  $('watch').classList.remove('stopBtn');watching=false;waiting=watchTarget='';send('watch','');$('pick').disabled=false;clear();player.hidden=true;$('empty').hidden=false;$('empty').textContent=remoteID?'等待朋友开始共享':'先选择画面并开始本机测试';$('watch').textContent=remoteID?'观看':'开始回放'
 }
 on('watch',async()=>{
- if(watching)return leave()
+ if(watching){leave();tab(true);return}
  const code=$('pick').value
  if(!code)throw Error(remoteID?'请等待其他成员开播':'请先选择画面并开始测试')
  waiting='';watchTarget=code;watching=true
@@ -289,8 +289,9 @@ function renderRooms(rows){
  }
 }
 function markView(){
+ $('nowViewing').textContent=$('local').hidden&&watchTarget?'正在看 · '+watchTarget:'我的画面'
  const current=$('local').hidden?watchTarget:user
- for(const btn of $('people').children)btn.classList.toggle('viewing',btn.dataset.user===current)
+ for(const btn of $('people').querySelectorAll('.person'))btn.classList.toggle('viewing',btn.dataset.user===current)
 }
 function refreshMembers(members,mics){
  const box=$('people'),names=Object.keys(members).filter(n=>remoteID||n!=='本机回放')
@@ -307,10 +308,10 @@ function refreshMembers(members,mics){
  avatar.textContent=Array.from(name)[0]?.toUpperCase()||'?'
  const hue=Array.from(name).reduce((v,c)=>(v*31+c.codePointAt(0))%360,211)
  avatar.style.background='linear-gradient(145deg,hsl('+hue+' 65% 63%),hsl('+(hue+30)+' 58% 40%))'
- nick.textContent=name+(self?' · 我':'');state.textContent=label
+ nick.textContent=name+(self&&name!=='我'?' · 我':'');state.textContent=label
  meta.append(nick,state);btn.append(avatar,meta)
  btn.onclick=async()=>{
- if(self){tab(true);return}
+ if(self){if(watching)leave();waiting='';tab(true);return}
  if(!live)return msg(name+' 暂未共享画面')
  if(watching&&watchTarget===name){tab(false);return}
  if(lost)return msg('正在重新连接')
@@ -319,10 +320,12 @@ function refreshMembers(members,mics){
  player.hidden=true;$('empty').hidden=false;$('empty').textContent='正在加载 '+name+' 的画面…'
  tab(false);await send('watch',name)
  }
- box.append(btn)
+ const wrap=document.createElement('div');wrap.className='memberRow';wrap.append(btn)
+ if(!self&&remoteID)wrap.append(volumeControl(name))
+ box.append(wrap)
  }
  box.scrollTop=scroll;markView()
- for(const [name,s] of speakers)if(!Object.hasOwn(members,name)){if(s.dec.state!=='closed')s.dec.close();speakers.delete(name)}
+ for(const [name,s] of speakers)if(!Object.hasOwn(members,name)){if(s.dec.state!=='closed')s.dec.close();s.gain?.disconnect();speakers.delete(name)}
 }
 function fold(v){
  document.body.classList.toggle('compact',v)
@@ -440,7 +443,27 @@ async function changeQuality(){
 }
 
 let voiceCtx,encoder,inputNode,micStream,micEpoch=0,worklet,clock=0,muted=false
-const speakers=new Map(),talking=new Map()
+const speakers=new Map(),talking=new Map(),volumes=new Map()
+function setVoiceGain(name){
+ const state=speakers.get(name)
+ if(state?.gain)state.gain.gain.setTargetAtTime(muted?0:(volumes.get(name)??100)/100,state.gain.context.currentTime,.012)
+}
+function volumeControl(name){
+ const row=document.createElement('div'),slider=document.createElement('input'),readout=document.createElement('output')
+ row.className='level';slider.type='range';slider.min=0;slider.max=200;slider.step=5
+ slider.value=volumes.get(name)??100
+ slider.setAttribute('aria-label',name+' 的语音音量')
+ function show(){
+ const v=Number(slider.value)
+ readout.textContent=v===0?'静音':v+'%'
+ slider.title=name+' · '+readout.textContent+'，双击恢复 100%'
+ slider.setAttribute('aria-valuetext',readout.textContent)
+ slider.style.setProperty('--level',v/2+'%')
+ }
+ slider.oninput=()=>{volumes.set(name,Number(slider.value));setVoiceGain(name);show()}
+ slider.ondblclick=()=>{slider.value=100;slider.oninput()}
+ show();row.append(slider,readout);return row
+}
 function audioBus(){
  if(!voiceCtx){voiceCtx=new AudioContext({sampleRate:48000,latencyHint:'interactive'});worklet=null}
  if(voiceCtx.state==='suspended')voiceCtx.resume()
@@ -451,7 +474,7 @@ function setTalk(name,active){
  talking.set(name,Date.now()+420)
 }
 setInterval(()=>{
- for(const el of $('people').children)el.classList.toggle('talking',(talking.get(el.dataset.user)||0)>Date.now())
+ for(const el of $('people').querySelectorAll('.person'))el.classList.toggle('talking',(talking.get(el.dataset.user)||0)>Date.now())
 },150)
 function micOff(signal=true){
  micEpoch++
@@ -464,7 +487,7 @@ function micOff(signal=true){
 function closeAudio(){
  micOff(false)
  for(const s of speakers.values())if(s.dec.state!=='closed')s.dec.close()
- speakers.clear();voiceCtx?.close();voiceCtx=null;worklet=null
+ volumes.clear();talking.clear();speakers.clear();voiceCtx?.close();voiceCtx=null;worklet=null
 }
 $('mic').onchange=async()=>{
  if(!$('mic').checked)return micOff()
@@ -502,23 +525,24 @@ function voicePacket(d){
  let state=speakers.get(name)
  if(!state){
  const ac=voiceCtx
- state={time:0,ts:0}
+ const gain=ac.createGain();gain.gain.value=muted?0:(volumes.get(name)??100)/100;gain.connect(ac.destination)
+ state={time:0,ts:0,gain}
  state.dec=new AudioDecoder({output:frame=>{
  try{
  if(ac.state!=='running'||muted)return
  const b=ac.createBuffer(1,frame.numberOfFrames,frame.sampleRate)
  frame.copyTo(b.getChannelData(0),{planeIndex:0,format:'f32-planar'})
- const src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination)
+ const src=ac.createBufferSource();src.buffer=b;src.connect(state.gain)
  if(state.time<ac.currentTime||state.time>ac.currentTime+.36)state.time=ac.currentTime+.075
  src.start(state.time);state.time+=b.duration
  }finally{frame.close()}
- },error:()=>speakers.delete(name)})
+ },error:()=>{gain.disconnect();if(speakers.get(name)===state)speakers.delete(name)}})
  state.dec.configure({codec:'opus',sampleRate:48000,numberOfChannels:1})
  speakers.set(name,state)
  }
  state.dec.decode(new EncodedAudioChunk({type:'key',timestamp:state.ts+=40000,data:d.subarray(n+3)}))
 }
-on('mute',()=>{muted=!muted;$('mute').textContent=muted?'恢复语音':'静音他人';if(!muted)audioBus()})
+on('mute',()=>{muted=!muted;for(const n of speakers.keys())setVoiceGain(n);$('mute').textContent=muted?'恢复语音':'静音他人';if(!muted)audioBus()})
 
 let fullscreen=false
 function toggleFull(){
@@ -636,7 +660,7 @@ function metricTick(now,dt,inFps,output,rate){
  if(now-x.time>3600||!stream||!viewers||window.hold){feedback.delete(name);continue}
  map.set(name,x)
  }
- for(const btn of $('people').children){
+ for(const btn of $('people').querySelectorAll('.person')){
  const sample=map.get(btn.dataset.user)
  let label=btn.querySelector('em')
  if(!sample){label?.remove();continue}
@@ -648,6 +672,10 @@ function metricTick(now,dt,inFps,output,rate){
  const use=(el,value,hint)=>{el.textContent=value;el.title=hint}
  use(bpsEl,stream&&rec?rate.toFixed(2)+' Mbps':'—','本机过去一秒实际生成的音视频数据量')
  let fps=null,delay=null,label=''
+ const idle=remoteID&&stream&&!viewers&&!watching&&!lost
+ $('metrics').classList.toggle('idle',!!idle)
+ $('idleMsg').textContent=window.hold?'编码已手动暂停':'暂无观众 · 有人观看后自动开始编码'
+ if(idle)use(bpsEl,'0 Mbps','当前未发送视频，语音仍可独立使用')
  if(stream&&rec&&!window.hold&&viewers){
  const samples=[...map.values()]
  const avg=k=>samples.reduce((sum,x)=>sum+x[k],0)/samples.length
@@ -664,13 +692,13 @@ function metricTick(now,dt,inFps,output,rate){
  label='没有观众回传，按采集帧率和当前编码上限估计，未计入观众丢帧'
  if(pingMs!==null)delay=Math.round(450+40+1000/mode[1]+pingMs)
  }
- }else if(remoteID&&!stream&&playing){
+ }else if(remoteID&&(!stream||!viewers)&&playing){
  fps=Math.max(0,Math.round((output-prevRate)/dt))
  if(pingMs!==null)delay=Math.round(Math.max(bufferTime,0)*1000+40+pingMs+1000/Math.max(1,fps))
  label='本机作为观众的播放帧率'
  use(bpsEl,(received/1000).toFixed(2)+' Mbps','本机实际接收的音视频码率')
  }
- $('rateTitle').textContent=remoteID&&!stream&&watching?'接收码率':'编码速率'
+ $('rateTitle').textContent=remoteID&&(!stream||!viewers)&&watching?'接收码率':'编码速率'
  use(fpsEl,fps===null?'—':(map.size||!remoteID||!stream?'':'≈ ')+fps+' fps',label||'开始测试或有观众观看后显示')
  use(delayEl,delay===null?'—':'≈ '+delay+' ms',delay===null?'等待数据':label+'。延迟按封包、帧间隔、缓冲和网络往返时间估计，无回传时假定双方网络相似、缓冲 450 ms。')
 }
