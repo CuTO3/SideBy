@@ -152,3 +152,15 @@ live.listen((k,d)=>{
  q.push(d.slice(2));pump()
  }
 })
+
+let lastFrame=null
+setInterval(()=>{
+ const stat=$('stats')
+ if(!watching||!player.videoWidth||player.paused){stat.textContent='';lastFrame=null;return}
+ const {totalVideoFrames:total,droppedVideoFrames:lost}=player.getVideoPlaybackQuality()
+ const now=performance.now(),shown=total-lost
+ if(lastFrame&&lastFrame.src===player.currentSrc&&shown>=lastFrame.shown){
+ stat.textContent=player.videoWidth+' × '+player.videoHeight+' · '+Math.round((shown-lastFrame.shown)*1000/(now-lastFrame.now))+' FPS · '
+ }
+ lastFrame={now,shown,src:player.currentSrc}
+},2000)
