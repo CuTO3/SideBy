@@ -157,3 +157,5 @@ body.cinema #stage,body.floating #stage{margin:0;border-radius:0}
 #stats{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#metrics b{white-space:nowrap}
 
 #overlay{color:#c0c8db;padding:0 9px;font-size:12px!important}#overlay[aria-pressed=true]{color:#7df3d9;background:#1d4040}
+
+header strong span{letter-spacing:1px;font-size:15px;margin-left:3px}.hero small{font:500 14px "Microsoft YaHei UI";letter-spacing:4px;color:#dedcff}

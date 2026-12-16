@@ -1,6 +1,6 @@
 const {app,BrowserWindow,session,desktopCapturer,ipcMain,clipboard}=require('electron')
 const path=require('path')
-app.setAppUserModelId('CuCl.Live.Studio.Offline')
+app.setAppUserModelId('Sideby.Desktop.Offline')
 app.commandLine.appendSwitch('disable-background-networking')
 let previous,win,source,room,name,active=false,watching=false,mic=false
 const rooms=new Map()
