@@ -1,3 +1,4 @@
+let remoteID='',previousPage='desk',editingId='',pending=false
 const $=id=>document.getElementById(id),call=live.call,player=$('player')
 let user,rec,ctx,tracks=[],stream,mse,url,q=[],sb,watching=false,mode,version=0
 const msg=s=>{clearTimeout(timer);$('msg').textContent=s;timer=setTimeout(()=>$('msg').textContent='',4800)}
@@ -9,15 +10,16 @@ function on(id,fn){$(id).onclick=async()=>{
  finally{$(id).disabled=false}
 }}
 function show(id){
+ document.body.classList.toggle('inRoom',id==='desk'&&!!$('room').textContent)
  $('landing').hidden=id==='lobby';$('directory').hidden=id!=='lobby'
- $('mute').hidden=true;document.body.dataset.page=id
+ $('mute').hidden=!remoteID;document.body.dataset.page=id
 
  $('welcome').hidden=id==='desk';for(const n of ['login','lobby','desk'])$(n).hidden=n!==id
  for(const n of ['copy','exit'])$(n).hidden=id!=='desk'
  $('logout').hidden=id!=='lobby'
  if(id!=='desk'){$('room').textContent=$('who').textContent=''}
 }
-on('logout',()=>show('login'))
+
 for(const action of ['create','join'])on(action,async()=>{
  const n=$('nick').value.trim(),id=$('number').value.trim()
  if(!n||n==='本机回放')throw Error('请更换昵称')
@@ -26,7 +28,8 @@ for(const action of ['create','join'])on(action,async()=>{
 })
 on('copy',async()=>{await call('copy',$('room').textContent);msg('已复制房间号，密码请另行告知')})
 on('exit',async()=>{closeAudio();stop();if(offline)return location.reload();leave();await send('leave')})
-async function control([op,a,b,c,title]){
+async function control([op,a,b,c,title,...rest]){
+ statsControl(op,a,b,c,title,...rest)
  net(op,a)
  if(op==='fullscreen')return setFull(a)
  if(op==='mini'){document.body.classList.toggle('floating',a);return}
@@ -44,23 +47,24 @@ async function control([op,a,b,c,title]){
  if(op==='people'){
  let names=Object.keys(a),old=$('pick').value
  refreshMembers(a,c||{})
- viewers=b;if(!b){haltRecord();$('throughput').textContent=''};$('count').textContent='本机编码'
+ viewers=b;if(!b){haltRecord();$('throughput').textContent=''};$('count').textContent=remoteID?b+' 人观看':'本机编码'
  const liveNames=names.filter(n=>n!==user&&a[n])
  $('pick').replaceChildren(...liveNames.map(n=>new Option(n,n)))
  if(liveNames.includes(old))$('pick').value=old
- if(waiting&&liveNames.includes(waiting)){watching=true;watchTarget=waiting;waiting='';$('pick').value=watchTarget;$('pick').disabled=true;$('watch').textContent='停止回放';syncVideo()}
- if(!liveNames.length)$('pick').add(new Option('未开始测试',''))
+ if(waiting&&liveNames.includes(waiting)){watching=true;$('watch').classList.add('stopBtn');watchTarget=waiting;waiting='';$('pick').value=watchTarget;$('pick').disabled=true;$('watch').textContent=remoteID?'停止观看':'停止回放';syncVideo()}
+ if(!liveNames.length)$('pick').add(new Option(remoteID?'暂无其他共享':'未开始测试',''))
  }
- if(op==='ended'){leave();tab(true);msg('本机测试已结束')}
- if(op==='refresh'){viewers=Math.max(1,viewers);record()}
+ if(op==='ended'){let prev=watchTarget;leave();if(remoteID){waiting=prev;msg('对方已暂停共享');setTimeout(()=>{if(waiting===prev)waiting=''},75000)}else{tab(true);msg('本机测试已结束')}}
+ if(op==='refresh'){viewers=Math.max(1,viewers);if(remoteID)setTimeout(()=>{if(stream&&viewers&&!lost){const [h,f]=resolveMode();if(h!==mode[0]||f!==mode[1])changeQuality();else record()}},90);else record()}
 }
 
 let offline=false,kind='window',chosen,feed,seq=0,listSeq=0,items=[],timer
 const pv=$('preview')
 function tab(local){
+ $('watch').classList.toggle('stopBtn',!!remoteID&&watching)
  $('local').hidden=$('localBar').hidden=!local
  $('remote').hidden=$('remoteBar').hidden=local
- $('mine').classList.toggle('active',local);$('other').classList.toggle('active',!local)
+ $('mine').classList.toggle('active',local);$('other').classList.toggle('active',!local);markView()
 }
 on('mine',()=>tab(true));on('other',()=>tab(false))
 function state(){
@@ -68,8 +72,8 @@ function state(){
  const busy=!!stream
  for(let id of ['choose','sound'])$(id).disabled=busy||(offline&&id==='mic')
  $('start').disabled=!feed||lost&&!busy;$('start').className=busy?'danger':'primary'
- $('start').textContent=busy?'停止测试':'开始测试'
- $('status').textContent=busy?'● 本机测试中':feed?'● 仅自己可见':'未采集'
+ $('start').textContent=remoteID?(busy?'停止共享':'开始共享'):(busy?'停止测试':'开始测试')
+ $('status').textContent=busy?(remoteID?'● 正在共享':'● 本机测试中'):feed?'● 仅自己可见':'未采集'
  $('status').classList.toggle('live',busy)
  $('share').hidden=!busy;$('endPreview').disabled=!feed||busy;$('full').disabled=!feed
  $('blank').hidden=!!feed;pv.hidden=!feed
@@ -97,7 +101,7 @@ async function capture(item){
  if(stream)return
  discard();let id=++seq
  const [src]=item
- mode=selectMode()
+ mode=resolveMode()
  const [h,f]=mode
  $('status').textContent='正在获取画面…'
  try{
@@ -162,7 +166,7 @@ on('start',async()=>{
  const mixed=new MediaStream(feed.getTracks())
  if(v!==version||!feed||mixed.getVideoTracks()[0].readyState!=='live')return
  stream=mixed;state();await call('command','start')
- if(v===version){watching=true;watchTarget='本机回放';$('pick').disabled=true;await send('watch',watchTarget);tab(false)}
+ if(v===version&&!remoteID){watching=true;watchTarget='本机回放';$('pick').disabled=true;await send('watch',watchTarget);tab(false)}
  }catch(e){stop();throw e}
 })
 
@@ -190,14 +194,14 @@ function clear(){
 }
 function leave(){
  if(fullscreen)call('fullscreen',false)
- watching=false;waiting=watchTarget='';send('watch','');$('pick').disabled=false;clear();player.hidden=true;$('empty').hidden=false;$('empty').textContent='先选择画面并开始本机测试';$('watch').textContent='开始回放'
+ $('watch').classList.remove('stopBtn');watching=false;waiting=watchTarget='';send('watch','');$('pick').disabled=false;clear();player.hidden=true;$('empty').hidden=false;$('empty').textContent=remoteID?'等待朋友开始共享':'先选择画面并开始本机测试';$('watch').textContent=remoteID?'观看':'开始回放'
 }
 on('watch',async()=>{
  if(watching)return leave()
  const code=$('pick').value
- if(!code)throw Error('请先选择画面并开始测试')
+ if(!code)throw Error(remoteID?'请等待其他成员开播':'请先选择画面并开始测试')
  waiting='';watchTarget=code;watching=true
- try{$('pick').disabled=true;await send('watch',code);$('watch').textContent='停止回放';$('empty').textContent='正在缓冲…'}
+ try{$('pick').disabled=true;await send('watch',code);$('watch').textContent=remoteID?'停止观看':'停止回放';$('empty').textContent='正在缓冲…'}
  catch(e){leave();throw e}
 })
 let primed=false,withAudio=false,lastSeek=0,bufferTime=0
@@ -236,6 +240,7 @@ live.listen((k,d)=>{
  if(k==='control')return control(d)
  if(watching){
  if(!mse&&!d[0])return
+ rxBytes+=d.byteLength;if(d[0])rxStarted=performance.now()
  if(d==='close'){leave();msg('直播已结束或连接断开');return}
  const reset=d[0]&&sb&&mse?.readyState==='open'&&withAudio===!!d[1]
  if(d[0]&&!reset){
@@ -283,15 +288,52 @@ function renderRooms(rows){
  };box.append(btn)
  }
 }
+function markView(){
+ const current=$('local').hidden?watchTarget:user
+ for(const btn of $('people').children)btn.classList.toggle('viewing',btn.dataset.user===current)
+}
 function refreshMembers(members,mics){
- const box=$('people');box.replaceChildren()
- for(const name of Object.keys(members).filter(n=>n!=='本机回放'&&n!==user)){
- const el=document.createElement('span');el.dataset.user=name
- el.textContent=name+(name===user?' (我)':'')+(members[name]?' · 共享':'')
- box.append(el)
+ const box=$('people'),names=Object.keys(members).filter(n=>remoteID||n!=='本机回放')
+ const scroll=box.scrollTop
+ box.replaceChildren()
+ names.sort((a,b)=>a===user?-1:b===user?1:Number(members[b])-Number(members[a]))
+ $('memberCount').textContent=names.length
+ for(const name of names){
+ const self=name===user,live=members[name]
+ const btn=document.createElement('button'),avatar=document.createElement('b'),meta=document.createElement('div'),nick=document.createElement('div'),state=document.createElement('small')
+ btn.dataset.user=name;btn.className='person';btn.classList.toggle('broadcast',live);btn.classList.toggle('openMic',!!mics[name])
+ const label=self?(live?'我的共享':'本机预览'):live?'正在共享':'未共享'
+ btn.title=name+' · '+label;btn.setAttribute('aria-label',btn.title)
+ avatar.textContent=Array.from(name)[0]?.toUpperCase()||'?'
+ const hue=Array.from(name).reduce((v,c)=>(v*31+c.codePointAt(0))%360,211)
+ avatar.style.background='linear-gradient(145deg,hsl('+hue+' 65% 63%),hsl('+(hue+30)+' 58% 40%))'
+ nick.textContent=name+(self?' · 我':'');state.textContent=label
+ meta.append(nick,state);btn.append(avatar,meta)
+ btn.onclick=async()=>{
+ if(self){tab(true);return}
+ if(!live)return msg(name+' 暂未共享画面')
+ if(watching&&watchTarget===name){tab(false);return}
+ if(lost)return msg('正在重新连接')
+ waiting='';watchTarget=name;watching=true;clear()
+ $('pick').value=name;$('pick').disabled=true;$('watch').textContent='停止观看'
+ player.hidden=true;$('empty').hidden=false;$('empty').textContent='正在加载 '+name+' 的画面…'
+ tab(false);await send('watch',name)
  }
+ box.append(btn)
+ }
+ box.scrollTop=scroll;markView()
  for(const [name,s] of speakers)if(!Object.hasOwn(members,name)){if(s.dec.state!=='closed')s.dec.close();speakers.delete(name)}
 }
+function fold(v){
+ document.body.classList.toggle('compact',v)
+ $('fold').title=v?'展开成员栏':'折叠成员栏'
+ $('fold').setAttribute('aria-expanded',String(!v))
+ localStorage.setItem('sideby-fold',v?'1':'0')
+}
+$('fold').onclick=()=>fold(!document.body.classList.contains('compact'))
+fold(localStorage.getItem('sideby-fold')==='1')
+
+
 function haltRecord(){
  const m=rec;rec=null
  if(m&&m.state!=='inactive')m.stop()
@@ -309,8 +351,8 @@ function adjust(){
  if(stream&&rateNow!==throughput())rateTimer=setTimeout(()=>{if(stream&&rateNow!==throughput())record()},400)
 }
 setInterval(()=>{
- if(stream&&!lost&&adaptive<mode[2]&&Date.now()-lastSlow>25000){
- adaptive=Math.min(mode[2],Math.round(adaptive*1.16));adjust()
+ if(stream&&!lost&&adaptive<Math.min(mode[2],limit||Infinity)&&Date.now()-lastSlow>25000){
+ adaptive=Math.min(mode[2],Math.round(adaptive*1.22));updateBudget()
  }
 },15000)
 function syncVideo(){
@@ -321,9 +363,9 @@ function syncVideo(){
 function net(op,a){
  if(op==='rooms')renderRooms(a)
  if(op==='latency')$('network').textContent=a+' ms'
- if(op==='limit'){limit=a;adjust()}
+ if(op==='limit'){limit=a;updateBudget()}
  if(op==='slow'&&stream&&Date.now()-lastSlow>3000){
- lastSlow=Date.now();adaptive=Math.max(180,Math.round(throughput()*.68));adjust();msg('网络拥堵，已降低发送码率')
+ lastSlow=Date.now();adaptive=Math.max(180,Math.round(throughput()*.68));updateBudget();msg('网络拥堵，已降低发送码率')
  }
  if(op==='offline'){viewers=0;$('mic').disabled=!micStream;
  lost=true;haltRecord();clear()
@@ -331,7 +373,8 @@ function net(op,a){
  $('start').disabled=!stream;msg('连接中断 · '+a)
  }
  if(op==='retry')$('network').textContent='重连中 · '+a+' 秒'
- if(op==='back'){lost=false;$('network').textContent='已连接';directory()}
+ if(op==='backOnline'){lost=false;$('network').textContent='已连接';directory()}
+ if(op==='failed'){document.body.classList.remove('inRoom');setMode('');profiles()}
  if(op==='failed'||op==='expired'){clear();$('pick').disabled=false;$('watch').textContent='观看';player.hidden=true;$('empty').hidden=false;
  closeAudio();stop();watching=false;watchTarget=waiting='';lost=false
  $('network').textContent='';show(op==='failed'?'login':'lobby');directory()
@@ -345,12 +388,42 @@ function restore(){
  if(watching)syncVideo()
  msg('已重新连接原房间')
 }
+function resolveMode(){
+ const h=+$('quality').value,f=+$('fps').value,manual=+$('rate').value
+ const ceiling=manual||Math.min(26000,Math.max(600,Math.round(7600*(h/1080)**1.4*(f/60)**.68)))
+ const rate=Math.min(ceiling,limit||Infinity,adaptive)
+ let size=h,fps=f
+ const smooth=h===1080&&f===60,detail=h===1080&&f===30
+ if(!manual){
+ const sizes=[2160,1440,1080,900,720,540,480,360].filter(x=>x<=h)
+ const frames=[120,90,60,50,45,30,24,15].filter(x=>x<=f)
+ const cost=(x,y)=>3000*(x/1080)**1.65*(y/30)**.8
+ let best=-Infinity
+ for(const x of sizes)for(const y of frames){
+ if(cost(x,y)>rate&&!(x===360&&y===15))continue
+ const score=Math.log(x/h)*(detail?9:smooth?1:1.6)+Math.log(y/f)*(smooth?9:detail?1:1.3)
+ if(score>best){best=score;size=x;fps=y}
+ }
+ }
+ return [size,fps,ceiling]
+}
+function updateBudget(){
+ clearTimeout(rateTimer)
+ rateTimer=setTimeout(()=>{
+ if(!stream||lost)return
+ const [h,f]=resolveMode()
+ if(h!==mode[0]||f!==mode[1])changeQuality()
+ else if(rateNow!==throughput())record()
+ },380)
+}
+
+
 function selectMode(){
  return ['quality','fps','rate'].map(id=>Number($(id).value))
 }
 async function changeQuality(){
  if(!feed)return
- const [h,f,rate]=selectMode()
+ const [h,f,rate]=resolveMode()
  if(chosen?.[0]==='demo'){
  if(mode[0]!==h||mode[1]!==f){
  clearTimeout(demoTimer);const prev=feed
@@ -361,7 +434,7 @@ async function changeQuality(){
  }
  try{
  await feed.getVideoTracks()[0].applyConstraints({height:{max:h,ideal:h},width:{max:Math.round(h*16/9),ideal:Math.round(h*16/9)},frameRate:{ideal:f,max:f}})
- mode=[h,f,rate];adaptive=Infinity
+ mode=[h,f,rate]
  if(stream)record()
  }catch{msg('来源不支持此画质，请重新选择画面')}
 }
@@ -471,15 +544,15 @@ on('full',toggleFull);on('big',toggleFull);on('shrink',()=>call('fullscreen',fal
 for(const v of [pv,player])v.ondblclick=e=>{e.preventDefault();toggleFull()}
 on('min',()=>call('min'));on('max',()=>call('max'));on('quit',()=>call('quit'))
 function back(){
- if($('picker').open)return $('picker').close()
+ if($('editor').open)return $('editor').close();if($('picker').open)return $('picker').close()
  if(fullscreen)return call('fullscreen',false)
- if(!$('login').hidden){$('password').value='';show('lobby');directory();return}
+ if(!$('login').hidden)return returnPage()
  if(!$('desk').hidden)return $('exit').click()
- if(!$('lobby').hidden)return enterStudio()
+ if(!$('lobby').hidden){if(remoteID)return manageServers();return enterStudio()}
 }
 on('back',back)
 document.addEventListener('keydown',e=>{
- if(e.repeat)return
+ if(e.repeat||$('editor').open)return
  if(e.key==='F11'){e.preventDefault();toggleFull()}
  else if((e.altKey&&e.key==='ArrowLeft')||e.key==='Escape'&&(fullscreen||!$('login').hidden)){
  e.preventDefault();back()
@@ -491,8 +564,8 @@ function enterStudio(){
  show('desk');$('copy').hidden=true;$('exit').lastChild.textContent=' 房间列表';$('network').textContent='离线测试'
  $('mic').disabled=false;tab(true);state()
 }
-on('demo',()=>{show('lobby');directory()})
-on('returnStudio',enterStudio)
+
+
 $('headline').textContent='本地房间 · 仅本次运行有效'
 $('nick').value='我'
 enterStudio()
@@ -537,3 +610,68 @@ document.addEventListener('keydown',e=>{
 })
 $('say').addEventListener('focus',reveal)
 new MutationObserver(()=>{if($('desk').hidden){cleanDan();disableLayer()}}).observe($('desk'),{attributes:true,attributeFilter:['hidden']})
+
+const feedback=new Map()
+let pingMs=null,rxBytes=0,rxStarted=0,watchSample=null
+function statsControl(op,a,b,c,d,e){
+ if(op==='latency')pingMs=Number(a)
+ if(['left','room','offline','expired','failed'].includes(op)){feedback.clear();pingMs=null;rxBytes=0;watchSample=null}
+ if(op==='people'){
+ for(const name of feedback.keys())if(!Object.hasOwn(a,name)||!b)feedback.delete(name)
+ }
+ if(op==='viewer'&&remoteID&&stream&&typeof a==='string'&&[b,c,d,e].every(Number.isFinite)){
+ feedback.set(a,{fps:b,rate:c,buffer:d,ping:e,time:performance.now()})
+ }
+}
+function metricTick(now,dt,inFps,output,rate){
+ let received=Math.round(rxBytes*8/1000/dt);rxBytes=0
+ let playing=watching&&player.videoWidth&&url===prevURL&&!player.paused&&now-rxStarted>1200
+ if(remoteID&&playing&&!lost&&watchTarget&&watchSample===watchTarget){
+ const fps=Math.max(0,Math.min(360,Math.round((output-prevRate)/dt)))
+ send('viewer',watchTarget,String(fps),String(received),String(Math.max(0,Math.min(60000,Math.round(bufferTime*1000)))),String(pingMs??-1))
+ }
+ watchSample=watchTarget
+ const map=new Map()
+ for(const [name,x] of feedback){
+ if(now-x.time>3600||!stream||!viewers||window.hold){feedback.delete(name);continue}
+ map.set(name,x)
+ }
+ for(const btn of $('people').children){
+ const sample=map.get(btn.dataset.user)
+ let label=btn.querySelector('em')
+ if(!sample){label?.remove();continue}
+ if(!label){label=document.createElement('em');btn.querySelector('div').append(label)}
+ label.textContent=sample.fps+' fps · '+(sample.rate/1000).toFixed(2)+' Mbps'
+ btn.title=btn.dataset.user+' 正在观看 · '+label.textContent
+ }
+ const fpsEl=$('outFPS'),delayEl=$('loss'),bpsEl=$('bps')
+ const use=(el,value,hint)=>{el.textContent=value;el.title=hint}
+ use(bpsEl,stream&&rec?rate.toFixed(2)+' Mbps':'—','本机过去一秒实际生成的音视频数据量')
+ let fps=null,delay=null,label=''
+ if(stream&&rec&&!window.hold&&viewers){
+ const samples=[...map.values()]
+ const avg=k=>samples.reduce((sum,x)=>sum+x[k],0)/samples.length
+ if(samples.length){
+ fps=Math.round(avg('fps'))
+ label=samples.length+' 位观众回传的实际播放帧率均值，接收码率均值 '+(avg('rate')/1000).toFixed(2)+' Mbps'
+ if(pingMs!==null&&samples.every(x=>x.ping>=0))delay=Math.round(40+1000/Math.max(1,mode[1])+avg('buffer')+(pingMs+avg('ping'))/2)
+ }else if(!remoteID&&playing){
+ fps=Math.max(0,Math.round((output-prevRate)/dt))
+ delay=Math.round(Math.max(0,bufferTime)*1000+40+1000/mode[1])
+ label='本机编码回放测试，不包含网络'
+ }else if(remoteID&&Number.isFinite(inFps)&&rate>0){
+ fps=Math.min(mode[1],inFps)
+ label='没有观众回传，按采集帧率和当前编码上限估计，未计入观众丢帧'
+ if(pingMs!==null)delay=Math.round(450+40+1000/mode[1]+pingMs)
+ }
+ }else if(remoteID&&!stream&&playing){
+ fps=Math.max(0,Math.round((output-prevRate)/dt))
+ if(pingMs!==null)delay=Math.round(Math.max(bufferTime,0)*1000+40+pingMs+1000/Math.max(1,fps))
+ label='本机作为观众的播放帧率'
+ use(bpsEl,(received/1000).toFixed(2)+' Mbps','本机实际接收的音视频码率')
+ }
+ $('rateTitle').textContent=remoteID&&!stream&&watching?'接收码率':'编码速率'
+ use(fpsEl,fps===null?'—':(map.size||!remoteID||!stream?'':'≈ ')+fps+' fps',label||'开始测试或有观众观看后显示')
+ use(delayEl,delay===null?'—':'≈ '+delay+' ms',delay===null?'等待数据':label+'。延迟按封包、帧间隔、缓冲和网络往返时间估计，无回传时假定双方网络相似、缓冲 450 ms。')
+}
+

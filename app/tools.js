@@ -2,10 +2,11 @@ paint($('cover'),0)
 window.hold=false;window.sent=0
 let begin=0,pausedAt=0,historyRates=[],targetMic,targetSys,micMeter,sysMeter
 const presets=[...document.querySelectorAll('[data-p]')]
-const storageKey='studio-display-6'
+const storageKey='studio-display-7'
 function remember(){
  const v=selectMode().join(',')
  presets.forEach(b=>b.classList.toggle('picked',b.dataset.p===v))
+ $('policy').textContent=({'1080,60,0':'帧率优先 · 最高 1080p / 60 fps','900,60,0':'均衡 · 最高 900p / 60 fps','1080,30,0':'细节优先 · 最高 1080p / 30 fps'})[v]||($('rate').value==='0'?'自动调整分辨率和帧率':'手动设置 · 受服务器带宽限制')
  localStorage.setItem(storageKey,v)
 }
 function setPreset(v){
@@ -15,24 +16,24 @@ function setPreset(v){
 }
 presets.forEach(b=>b.onclick=()=>setPreset(b.dataset.p))
 for(const id of ['quality','fps','rate'])$(id).addEventListener('change',remember)
-setPreset(localStorage.getItem(storageKey)||'720,60,2200')
+setPreset(localStorage.getItem(storageKey)||'900,60,0')
 on('motion',async()=>{$('sound').checked=false;await capture(['demo','雪山飞行 · 动态样片'])})
 function finishTest(){
  window.hold=false;haltRecord();stream=null;viewers=0;adaptive=Infinity;limit=0
  if(fullscreen)call('fullscreen',false)
- send('stop');clear();state();tab(true)
+ send('stop');if(!remoteID){clear();tab(true)};state()
 }
 function updateTools(){
  monitor(feed?.getVideoTracks()[0]);const test=!!stream,demo=chosen?.[0]==='demo'
  if(test&&!begin){begin=performance.now();historyRates=[]}
  if(!test){begin=0;pausedAt=0;window.hold=false}
  $('sound').disabled=test||demo
- if(demo)$('note').textContent='样片仅含画面。麦克风仅作输入检测。'
+ if(remoteID)$('note').textContent='点击开始共享后房间成员可观看。麦克风独立发送，系统声音可能回传语音。';else if(demo)$('note').textContent='样片仅含画面。麦克风仅作输入检测。'
  $('pause').disabled=!test
  $('pause').innerHTML=window.hold?'<span>继续</span>':pauseIcon
- $('mini').disabled=!feed;$('remoteMini').disabled=!test
+ $('mini').disabled=!feed;$('remoteMini').disabled=!remoteID&&!test
  if(window.hold){$('status').textContent='● 编码暂停';$('status').classList.remove('live')}
- $('other').disabled=!test
+ $('other').disabled=!remoteID&&!test
  $('clock').hidden=!test
  document.body.classList.toggle('testing',test)
  document.body.classList.toggle('held',window.hold)
@@ -50,7 +51,7 @@ $('pause').onclick=()=>{
  state()
 }
 function small(){
- if(fullscreen||(!feed&&!document.body.classList.contains('floating')))return
+ if(fullscreen||(!feed&&player.hidden&&!document.body.classList.contains('floating')))return
  if($('local').hidden&&player.hidden)tab(true)
  call('mini',!document.body.classList.contains('floating'))
 }
@@ -61,7 +62,7 @@ for(const [name,key] of shortcuts){
 }
 on('keys',()=>$('help').showModal());on('helpClose',()=>$('help').close())
 window.addEventListener('keydown',e=>{
- if(e.repeat||e.isComposing||$('picker').open||$('help').open||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return
+ if($('editor').open||e.repeat||e.isComposing||$('picker').open||$('help').open||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return
  if(e.key==='?')return $('keys').click()
  if($('desk').hidden)return
  if(e.ctrlKey&&e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();$('start').click()}
@@ -113,9 +114,7 @@ setInterval(()=>{
  const input=probe?inputCount:frames(pv),output=frames(player)
  const rate=window.sent*8/1e6/dt;window.sent=0
  $('inFPS').textContent=feed&&prevFeed===feed?Math.max(0,Math.round((input-prevFrame)/dt))+' fps':'—'
- $('outFPS').textContent=stream&&url&&prevURL===url?Math.max(0,Math.round((output-prevRate)/dt))+' fps':'—'
- $('loss').textContent=stream?player.getVideoPlaybackQuality().droppedVideoFrames+' 帧':'—'
- $('bps').textContent=stream?rate.toFixed(2)+' Mbps':'—'
+ metricTick(now,dt,parseInt($('inFPS').textContent),output,rate)
  prevFeed=feed;prevURL=url;prevFrame=input;prevRate=output
  if(stream){
  let seconds=Math.floor(((pausedAt||now)-begin)/1000)

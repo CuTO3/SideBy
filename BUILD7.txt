@@ -3,5 +3,5 @@ npm install electron@42.11.18 resedit@1.7.2
 node -p "require('electron')"
 Copy-Item node_modules/electron/dist Sideby -Recurse
 Copy-Item app Sideby/resources/app -Recurse
-node brand.js
+node brand7.js
 Run Sideby/Sideby.exe. The included app/icon.ico is already built. 

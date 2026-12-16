@@ -1,0 +1,17 @@
+[Unit]
+Description=CuCl Live temporary room relay
+After=network.target
+[Service]
+DynamicUser=yes
+StateDirectory=cucl-rooms
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/serve/service/cucl-rooms/relay -port 28600 -budget 5500 -data /var/lib/cucl-rooms
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+MemoryMax=256M
+[Install]
+WantedBy=multi-user.target

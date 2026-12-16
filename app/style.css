@@ -159,3 +159,50 @@ body.cinema #stage,body.floating #stage{margin:0;border-radius:0}
 #overlay{color:#c0c8db;padding:0 9px;font-size:12px!important}#overlay[aria-pressed=true]{color:#7df3d9;background:#1d4040}
 
 header strong span{letter-spacing:1px;font-size:15px;margin-left:3px}.hero small{font:500 14px "Microsoft YaHei UI";letter-spacing:4px;color:#dedcff}
+
+#editor{width:min(440px,90vw)}.portBox{width:96px}#editError{color:#ff98a6}#profiles{max-height:290px;overflow:auto}.serverCard{display:flex;align-items:center;gap:6px;padding:14px 0;border-bottom:1px solid var(--line)}.serverCard b,.serverCard small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.serverCard button,#addServer{padding:0 9px;font-size:13px;height:33px}.serverCard button:last-child,#addServer{background:#5f6de8}
+#welcome:has(#login:not([hidden])){grid-template-columns:35% 65%;margin:20px auto}#login .primary{width:100%}#servers{color:var(--blue)}#policy{display:block;margin-top:6px;font-size:12px}
+.online #pick,.online #watch,.online .voicebar,.online #people{display:flex}.online #people{padding:6px}.online #remoteBar{flex-wrap:wrap}.online #stats{max-width:165px}
+body[data-page="login"] #servers,body[data-page="lobby"] #servers,.online #servers{display:none}
+.online .settings{scrollbar-width:thin}
+
+#roster{display:none}body.inRoom:not(.cinema):not(.floating) #roster{display:flex;flex-direction:column;min-height:0;padding:10px 8px;overflow:hidden;border-radius:16px;background:#151923}
+body.inRoom:not(.cinema):not(.floating) #desk{grid-template-columns:184px minmax(0,1fr) 292px;gap:12px;padding:15px}
+body.inRoom.compact:not(.cinema):not(.floating) #desk{grid-template-columns:68px minmax(0,1fr) 292px}
+#roster .row{gap:6px;padding:0 4px 10px 10px;font-size:14px;border-bottom:1px solid #2e3442}
+#roster .row strong{font-size:14px;letter-spacing:0}
+#fold{background:none;border:0;width:30px;padding:0;height:32px;color:#9aa8c3;margin-left:auto}
+#fold:hover{background:#252c41}
+#roster #people{display:flex;flex-direction:column;align-items:stretch;justify-content:start;gap:6px;overflow-y:auto;overflow-x:hidden;padding:10px 0;border:0;scrollbar-width:thin}
+.person{height:58px;flex:none;border:1px solid transparent;padding:6px 7px;background:none;justify-content:flex-start;gap:10px;text-align:left}
+.person:hover{background:#222939}
+.person.viewing{background:#292d4c;border-color:#48507b}
+.person b{position:relative;display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;font-size:16px;color:#fff}
+.person div{min-width:0;line-height:20px;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.person small{display:block;font-size:11px;line-height:17px}
+.person.broadcast b:after{content:'';position:absolute;right:-2px;bottom:0;width:10px;height:10px;border-radius:50%;border:2px solid #171c2b;background:#58e2ba}
+.person.openMic b:before{content:'';position:absolute;top:0;right:-2px;width:7px;height:7px;border-radius:50%;background:#c4d1ff;box-shadow:0 0 0 2px #171d2b}
+.person.broadcast small{color:#79e4c8}
+#people .person.talking b{outline:2px solid #74efc6;outline-offset:2px}
+.compact #roster .row strong,.compact #memberCount,.compact .person div{display:none}
+.compact #roster .row{padding:0 0 10px}.compact #fold{margin:auto;transform:rotate(180deg)}
+.compact .person{justify-content:center;height:52px}
+.online #mute{width:100%;font-size:12px}.compact.online #mute{font-size:11px;padding:0}
+.inRoom #metrics{grid-template-columns:repeat(3,1fr) 1.3fr}
+.inRoom #trend,.online #pick,.online #watch:not(.stopBtn){display:none}
+#remoteBar:has(#watch.stopBtn) #stats{flex:1}
+#profiles button{font-size:12px}#editor .primary{width:auto}
+@media(max-width:1100px){
+body.inRoom:not(.cinema):not(.floating) #desk{grid-template-columns:150px minmax(0,1fr) 258px;padding:10px;gap:8px}
+body.inRoom.compact:not(.cinema):not(.floating) #desk{grid-template-columns:68px minmax(0,1fr) 258px}
+.inRoom #metrics b{font-size:12px}.inRoom #metrics div{padding:0 4px;font-size:11px}
+.inRoom #dimensions{font-size:11px}.inRoom .strip{gap:4px;padding:10px}.inRoom #stage{margin:0 10px}.inRoom #status{font-size:10px}.inRoom .tabs button{padding:0 7px;font-size:12px}
+.inRoom #overlay{max-width:68px}.inRoom #tone{width:62px}.inRoom #chat{margin:0 9px 10px;gap:5px}.inRoom #chat button{padding:0 8px}
+.inRoom #remoteBar button{padding:0 7px}.inRoom .settings{padding:13px}
+}
+
+
+.inRoom #metrics{grid-template-columns:1fr 1fr 1fr 1.28fr .95fr;padding:11px 8px}.inRoom #trend{display:block}.inRoom #metrics div{padding:0 6px}
+.inRoom #metrics b{font-size:13px}.person em{display:block;font:11px "Segoe UI";color:#91dace;white-space:nowrap}
+.person:has(em){height:70px}.compact .person:has(em){height:52px}
+@media(max-width:1090px){.inRoom #metrics{grid-template-columns:1fr 1fr 1fr 1.25fr .65fr}.inRoom #metrics b{font-size:11px}.inRoom #metrics div{padding:0 4px}}
