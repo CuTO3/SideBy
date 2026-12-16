@@ -1,37 +1,36 @@
-const tls=require('tls')
-const pin=process.env.SIDEBY_CERT_PIN
-module.exports=function connect(auth,cmd,event=()=>{}){
+const tls=require('tls'),crypto=require('crypto')
+module.exports=function dial({host,port,token},event){
+ if(!/^[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/.test(token))throw Error('请粘贴完整的服务器 Token')
+ const [pin,key]=token.split('.')
  return new Promise((resolve,reject)=>{
- const s=tls.connect({host:process.env.SIDEBY_HOST||'127.0.0.1',port:28600,rejectUnauthorized:false},()=>{
- if(s.getPeerCertificate().fingerprint256!==pin)return s.destroy(Error('证书不匹配'))
- s.write(JSON.stringify(auth)+'\n')
+ let ready=false,buf=Buffer.alloc(0),timer
+ const s=tls.connect({host,port,minVersion:'TLSv1.3',rejectUnauthorized:false},()=>{
+ if(crypto.createHash('sha256').update(s.getPeerCertificate().raw).digest('base64url')!==pin)return s.destroy(Error('证书与 Token 不匹配'))
+ s.frame(Buffer.from(key))
  })
- let b=Buffer.alloc(0),stage=0
- s.setNoDelay(true);s.setTimeout(12000,()=>s.destroy(Error('服务器超时')))
- s.on('error',e=>reject(e))
- s.on('close',()=>{reject(Error('连接已断开'));if(stage===2)event('close',s)})
- s.on('data',data=>{
- b=Buffer.concat([b,data])
- while(b.length){
- if(stage===2&&cmd[0]==='V'){
- if(b.length<4)return
- const n=b.readUInt32BE()
- if(n>2097152||!n)return s.destroy()
- if(b.length<n+4)return
- event(b.subarray(4,n+4),s);b=b.subarray(n+4);continue
+ s.frame=b=>{
+ if(s.destroyed)return
+ if(s.writableLength>1800000||b.length>2097152)return s.destroy()
+ let h=Buffer.alloc(4);h.writeUInt32BE(b.length);s.write(Buffer.concat([h,b]))
  }
- let i=b.indexOf(10)
- if(i<0)return
- let line=b.subarray(0,i).toString();b=b.subarray(i+1)
- if(stage===0){
- if(!['root','admin','host'].includes(line)){reject(Error('账号或密码错误'));return s.destroy()}
- if(!cmd){resolve(line);return s.destroy()}
- stage=1;s.write(JSON.stringify(cmd)+'\n')
- }else if(stage===1){
- if(!['V','H'].includes(cmd[0])){resolve(line);return s.destroy()}
- if(line!=='OK'){reject(Error(({BUSY:'该账号已在直播',OFFLINE:'邀请码无效或已结束',LIMIT:'不能观看自己或房间已满'})[line]||line));return s.destroy()}
- stage=2;s.setTimeout(0);s.setKeepAlive(true,5000);resolve(s)
- }else event(line,s)
+ s.command=(...args)=>s.frame(Buffer.from(JSON.stringify(args)))
+ s.setNoDelay(true);s.setTimeout(10000,()=>s.destroy(Error('服务器超时')))
+ s.on('error',reject)
+ s.on('close',()=>{clearInterval(timer);if(ready)event(s,['disconnect']);else reject(Error('Token 无效或服务器已断开'))})
+ s.on('data',data=>{
+ buf=Buffer.concat([buf,data])
+ while(buf.length>=4){
+ let n=buf.readUInt32BE()
+ if(!n||n>2097152)return s.destroy()
+ if(buf.length<4+n)return
+ let b=buf.subarray(4,n+4);buf=buf.subarray(4+n)
+ if(ready&&b[0]<2){event(s,b);continue}
+ let msg;try{msg=JSON.parse(b.toString())}catch{return s.destroy()}
+ if(!Array.isArray(msg))return s.destroy()
+ if(!ready){
+ if(msg[0]!=='ready')return s.destroy()
+ ready=true;s.setTimeout(35000);timer=setInterval(()=>s.command('ping'),10000);resolve(s)
+ }else if(msg[0]!=='pong')event(s,msg)
  }
  })
  })

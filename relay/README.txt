@@ -1,0 +1,14 @@
+CuCl Live Relay 0.2.0  |  x86-64
+Linux
+chmod +x relay-linux-amd64
+./relay-linux-amd64 -port 28600 -data ./private
+
+Windows PowerShell
+.\relay-windows-amd64.exe -port 28600 -data .\private
+
+首次运行生成 private/identity.pem 和 private/token.txt。仅把地址、端口和 token.txt 中的一行发给受信任用户。禁止分享 identity.pem。限制数据目录读权限，开放选定 TCP 端口。无需额外数据库。
+更换 Token 时先停止服务，用相同 -data 参数加 -rotate 运行一次，再正常启动。旧 Token 会失效，逐个通知用户重新填写。
+房间数据仅驻留内存，重启清空。限制 64 个并发连接，每房间 8 人。只做转发，不做转码。外网带宽按各路码率乘观看人数求和。
+systemd 模板使用 /serve/service/cucl-rooms/relay 和 /var/lib/cucl-rooms。调整路径后再安装。
+源码构建可用 Go 1.27，go build -trimpath -o relay main.go。客户端使用 Electron 42.11.18 x64，复制 app 到发行版 resources/app，重命名 electron.exe 即可。
+
