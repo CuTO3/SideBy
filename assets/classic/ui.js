@@ -12,7 +12,7 @@ function on(id,fn){$(id).onclick=async()=>{
 function show(id){
  document.body.classList.toggle('inRoom',id==='desk'&&!!$('room').textContent)
  $('landing').hidden=id==='lobby';$('directory').hidden=id!=='lobby'
- $('mute').hidden=!remoteID;document.body.dataset.page=id
+ document.body.dataset.page=id
 
  $('welcome').hidden=id==='desk';for(const n of ['login','lobby','desk'])$(n).hidden=n!==id
  for(const n of ['copy','exit'])$(n).hidden=id!=='desk'
@@ -486,11 +486,11 @@ async function changeQuality(){
  }catch{msg('来源不支持此画质，请重新选择画面')}
 }
 
-let voiceCtx,micStream,micEpoch=0,muted=false
+let voiceCtx,micStream,micEpoch=0
 const speakers=new Map(),talking=new Map(),volumes=new Map()
 function setVoiceGain(name){
  const state=speakers.get(name)
- if(state?.gain)state.gain.gain.setTargetAtTime(muted?0:(volumes.get(name)??100)/100,state.gain.context.currentTime,.012)
+ if(state?.gain)state.gain.gain.setTargetAtTime((volumes.get(name)??100)/100,state.gain.context.currentTime,.012)
 }
 function volumeControl(name){
  const row=document.createElement('div'),slider=document.createElement('input'),readout=document.createElement('output')
@@ -528,7 +528,7 @@ function micOff(signal=true){
 function closeAudio(){
  micOff(false)
  for(const s of speakers.values())if(s.dec.state!=='closed')s.dec.close()
- muted=false;$('mute').textContent='静音他人';mediaVolumes.clear();volumes.clear();talking.clear();speakers.clear();voiceCtx?.close();voiceCtx=null
+ mediaVolumes.clear();volumes.clear();talking.clear();speakers.clear();voiceCtx?.close();voiceCtx=null
 }
 $('mic').onchange=async()=>{
  if(!$('mic').checked)return micOff()
@@ -542,15 +542,14 @@ function voicePacket(d){
  if(!voiceCtx||lost||d.length<4)return
  const n=d[1],name=new TextDecoder().decode(d.subarray(2,2+n))
  setTalk(name,d[n+2]===1)
- if(muted)return
  let state=speakers.get(name)
  if(!state){
  const ac=voiceCtx
- const gain=ac.createGain();gain.gain.value=muted?0:(volumes.get(name)??100)/100;gain.connect(ac.destination)
+ const gain=ac.createGain();gain.gain.value=(volumes.get(name)??100)/100;gain.connect(ac.destination)
  state={time:0,ts:0,gain}
  state.dec=new AudioDecoder({output:frame=>{
  try{
- if(ac.state!=='running'||muted)return
+ if(ac.state!=='running')return
  const b=ac.createBuffer(1,frame.numberOfFrames,frame.sampleRate)
  frame.copyTo(b.getChannelData(0),{planeIndex:0,format:'f32-planar'})
  const src=ac.createBufferSource();src.buffer=b;src.connect(state.gain)
@@ -563,7 +562,6 @@ function voicePacket(d){
  }
  state.dec.decode(new EncodedAudioChunk({type:'key',timestamp:state.ts+=40000,data:d.subarray(n+3)}))
 }
-on('mute',()=>{muted=!muted;applyMediaVolume();for(const n of speakers.keys())setVoiceGain(n);$('mute').textContent=muted?'取消静音':'静音他人';if(!muted)audioBus()})
 
 let fullscreen=false
 function toggleFull(){

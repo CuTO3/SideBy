@@ -33,7 +33,7 @@ function waitForPeer(name){
  tab(false);applyMediaVolume()
 }
 function applyMediaVolume(){
- player.muted=muted||!remoteID
+ player.muted=!remoteID
  player.volume=(mediaVolumes.get(watchTarget)??100)/100
 }
 function mediaControl(name){

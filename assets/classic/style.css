@@ -44,7 +44,7 @@ dialog{width:min(790px,90vw);color:inherit;padding:22px}dialog::backdrop{backgro
 #sources .placeholder{display:grid;place-items:center;background:linear-gradient(140deg,#262e48,#141928);font-size:30px;color:#a8b8ff}
 
 #directory{padding:30px;justify-content:flex-start;min-width:0}#rooms{margin-top:18px;max-height:435px;overflow:auto;color:#beccdf}#rooms button{width:100%;height:auto;align-items:start;flex-direction:column;gap:4px;padding:14px 16px;margin-bottom:10px}#rooms button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}#rooms button:hover{border-color:#7c92fe}#network,#throughput{color:#83dfcc}
-.voicebar{padding-right:10px}#mute{height:32px;font-size:12px}#people span{padding:3px 8px;border-radius:6px;background:#242b3c}#people .talking{background:#1c4c44;color:#8effce}
+.voicebar{padding-right:10px}#people span{padding:3px 8px;border-radius:6px;background:#242b3c}#people .talking{background:#1c4c44;color:#8effce}
 .settings{overflow:auto}.settings>*{flex-shrink:0}.settings label{margin:10px 0 5px}.settings hr{margin:13px 0 4px}.settings p{margin:5px 0;font-size:12px}.settings select{padding:0 8px}#share{margin:6px 0}.forms{padding:24px 34px}#lobby label{margin-top:8px}#lobby p{margin-bottom:12px}#rate,#quality,#fps{height:38px}
 
 #buffer{width:102px}#stats{font-size:12px}#remoteBar{flex-wrap:wrap}#pick{min-width:95px}#remoteBar select{height:35px}
@@ -187,7 +187,6 @@ body.inRoom.compact:not(.cinema):not(.floating) #desk{grid-template-columns:68px
 .compact #roster .row strong,.compact #memberCount,.compact .person div{display:none}
 .compact #roster .row{padding:0 0 10px}.compact #fold{margin:auto;transform:rotate(180deg)}
 .compact .person{justify-content:center;height:52px}
-.online #mute{width:100%;font-size:12px}.compact.online #mute{font-size:11px;padding:0}
 .inRoom #metrics{grid-template-columns:repeat(3,1fr) 1.3fr}
 .inRoom #trend,.online #pick,.online #watch:not(.stopBtn){display:none}
 #remoteBar:has(#watch.stopBtn) #stats{flex:1}
