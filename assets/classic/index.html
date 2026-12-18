@@ -272,7 +272,7 @@
   stroke-linejoin="round"
 >
   <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
-</svg> 试播雪山动态样片</button></div></div><video id="preview"/ autoplay muted playsinline hidden></video></div>
+</svg> 试播雪山动态样片</button></div></div><span id="audioPreview" hidden>仅分享应用声音</span><video id="preview" autoplay muted playsinline hidden></video></div>
 <div id="remote" hidden><small id="empty">先选择画面并开始本机测试</small><video id="player" playsinline muted disablepictureinpicture hidden></video></div></div>
 <div class="row strip" id="localBar"><span class="grow" id="dimensions">本机预览静音</span><button id="mini" title="置顶小窗 · M"><svg
   class="lucide lucide-picture-in-picture-2"
@@ -430,7 +430,7 @@
 <label>名称</label><input id="serverName" placeholder="例如 CuCl" maxlength="48" required>
 <div class="row"><div class="grow"><label>IP 地址或域名</label><input id="serverHost" placeholder="live.example.com" required></div><div class="portBox"><label>端口</label><input id="serverPort" type="number" min="1" max="65535" required></div></div>
 <label>服务器 Token</label><input id="serverKey" autocomplete="off" type="password"><p>凭据由 Windows 加密保存在这台电脑上。</p>
-<p id="editError" role="alert"></p><div class="row"><button type="button" id="cancelEdit">取消</button><button class="primary grow" id="saveProfile">保存服务器</button></div></form></dialog><dialog id="picker"><div class="row"><h2 class="grow">选择画面来源</h2><button id="refresh" title="刷新"><svg
+<p id="editError" role="alert"></p><div class="row"><button type="button" id="cancelEdit">取消</button><button class="primary grow" id="saveProfile">保存服务器</button></div></form></dialog><dialog id="picker"><div class="row"><h2 class="grow">选择画面和声音</h2><button id="refresh" title="刷新"><svg
   class="lucide lucide-refresh-cw"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -491,7 +491,7 @@
   <rect width="20" height="14" x="2" y="3" rx="2" />
   <line x1="8" x2="16" y1="21" y2="21" />
   <line x1="12" x2="12" y1="17" y2="21" />
-</svg> 整个屏幕</button></div><input id="filter" placeholder="搜索窗口标题" autocomplete="off"><div id="sources"></div><div id="audioSources"></div><div class="row pickFooter"><p class="grow" id="pickHint"></p><button id="applySources" class="primary" disabled>确认选择</button></div></dialog>
+</svg> 整个屏幕</button></div><input id="filter" placeholder="搜索窗口标题" autocomplete="off"><div id="sources"></div><div class="row pickFooter"><p class="grow" id="pickHint"></p><button id="applySources" class="primary" disabled>确认选择</button></div></dialog>
 <div id="msg" role="status"></div><dialog id="help"><div class="row"><h2 class="grow">快捷键</h2><button id="helpClose"><svg
   class="lucide lucide-x"
   xmlns="http://www.w3.org/2000/svg"
@@ -506,4 +506,4 @@
 >
   <path d="M18 6 6 18" />
   <path d="m6 6 12 12" />
-</svg></button></div><div id="shortcuts"></div></dialog><script src="scene.js"></script><script src="ui.js"></script><script src="servers.js"></script><script src="native.js"></script><script src="room.js"></script><script src="tools.js"></script></body></html>
+</svg></button></div><div id="shortcuts"></div></dialog><script src="scene.js"></script><script src="ui.js"></script><script src="servers.js"></script><script src="native.js"></script><script src="room.js"></script><script src="menus.js"></script><script src="tools.js"></script></body></html>

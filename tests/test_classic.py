@@ -130,7 +130,11 @@ clock.start(25)
 app.exec()
 """
     child = subprocess.Popen([sys.executable, "-c", script], stdout=subprocess.PIPE, text=True)
+    audio_child = subprocess.Popen(
+        [sys.executable, "-c", script], stdout=subprocess.PIPE, text=True
+    )
     try:
+        audio_handle = int(audio_child.stdout.readline())
         handle = int(child.stdout.readline())
         with TemporaryDirectory() as folder:
             win = Window(Path(folder))
@@ -138,6 +142,16 @@ app.exec()
             try:
                 win.show()
                 d.wait("typeof updateTools==='function'")
+                d.run(
+                    "$('tone').dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true}))"
+                )
+                d.wait("!document.querySelector('.choices').hidden")
+                if os.getenv("SIDEBY_MENU_SCREENSHOT"):
+                    d.snap(Path(os.environ["SIDEBY_MENU_SCREENSHOT"]))
+                d.run("document.querySelectorAll('.choices button')[1].click()")
+                assert d.run(
+                    "$('tone').value==='#80ffdd' && document.querySelector('.choices').hidden"
+                )
                 key = f"window:{handle}"
                 assert any(row[0] == key for row in win.bridge.sources.list("window", False))
                 d.run(f"capture(['{key}','本机测试源']);void 0")
@@ -160,10 +174,42 @@ app.exec()
                 d.wait("player.currentTime>0.6 && !player.paused")
                 d.run("$('start').click()")
                 d.until(lambda: not win.bridge.share.encoding)
+                d.run(
+                    "kind='window';items=[['"
+                    + key
+                    + "','测试应用','']];$('picker').showModal();render()"
+                )
+                d.run("document.querySelectorAll('.checks input')[1].click()")
+                if os.getenv("SIDEBY_PICKER_SCREENSHOT"):
+                    d.snap(Path(os.environ["SIDEBY_PICKER_SCREENSHOT"]))
+                assert d.run("!selection.size && audioKeys.size===1 && !$('applySources').disabled")
+                d.run("$('applySources').click()")
+                d.wait("audioOnly() && !$('audioPreview').hidden")
+                d.run("$('start').click()")
+                d.wait("trackKind===2 && player.currentTime>0.35 && !player.videoWidth")
+                assert win.bridge.share.preview is None
+                audio_key = f"window:{audio_handle}"
+                assert any(row[0] == audio_key for row in win.bridge.sources.list("window", False))
+                d.run(
+                    f"items=[['{key}','画面应用',''],['{audio_key}','声音应用','']];"
+                    "selection.clear();audioKeys.clear();$('picker').showModal();render();"
+                    "document.querySelectorAll('.checks input')[0].click();"
+                    "document.querySelectorAll('.checks input')[3].click()"
+                )
+                if os.getenv("SIDEBY_PICKER_SCREENSHOT"):
+                    d.snap(Path(os.environ["SIDEBY_PICKER_SCREENSHOT"]))
+                d.run("$('applySources').click()")
+                d.wait("trackKind===1 && player.currentTime>0.4 && player.videoWidth>0")
+                assert win.bridge.share._selection == ([{"window_hwnd": handle}], [audio_handle])
+                assert win.bridge.share.preview is not None
+                d.run("$('start').click()")
+                d.until(lambda: not win.bridge.share.encoding)
                 d.run("$('endPreview').click()")
                 d.until(lambda: win.bridge.share is None)
             finally:
                 d.close()
     finally:
         child.terminate()
+        audio_child.terminate()
         child.wait(timeout=6)
+        audio_child.wait(timeout=6)

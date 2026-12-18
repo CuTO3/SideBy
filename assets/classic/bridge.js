@@ -45,7 +45,7 @@
    return (e.clientY<5?1:e.clientY>innerHeight-6?8:0)|(e.clientX<5?2:e.clientX>innerWidth-6?4:0)
  }
  document.addEventListener('mousedown',e=>{
-   if(e.button!==0)return
+   if(e.button!==0||e.target.closest('button,select,input,label,dialog,.choices'))return
    const edge=edges(e)
    if(edge)call('size',edge)
    else if(region(e.target))call(e.detail===2?'max':'drag')

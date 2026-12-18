@@ -8,7 +8,7 @@ async function nativePreview(src,h,f,kbps,sound){
  const step=async()=>{
    if(nativeFeed!==s)return
    try{
-     if(!$('local').hidden){
+     if(!$('local').hidden&&!audioOnly()){
        const data=await call('preview')
        if(data&&nativeFeed===s){
          const img=new Image()

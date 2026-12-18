@@ -28,7 +28,7 @@ function updateTools(){
  if(test&&!begin){begin=performance.now();historyRates=[]}
  if(!test){begin=0;pausedAt=0;window.hold=false}
  $('sound').disabled=demo;refreshControls()
- if(String(chosen?.[0]).startsWith('window:'))$('note').textContent='在画面来源中勾选应用声音。同一进程的窗口会一起收音。';else if(remoteID)$('note').textContent='点击开始共享后房间成员可观看。麦克风独立发送，系统声音可能回传语音。';else if(demo)$('note').textContent='样片仅含画面。麦克风仅作输入检测。'
+ if(audioOnly()||String(chosen?.[0]).startsWith('window:'))$('note').textContent='在画面来源中勾选应用声音。同一进程的窗口会一起收音。';else if(remoteID)$('note').textContent='点击开始共享后房间成员可观看。麦克风独立发送，系统声音可能回传语音。';else if(demo)$('note').textContent='样片仅含画面。麦克风仅作输入检测。'
  $('pause').disabled=!test
  $('pause').innerHTML=window.hold?'<span>继续</span>':pauseIcon
  $('mini').disabled=!feed;$('remoteMini').disabled=!remoteID&&!test

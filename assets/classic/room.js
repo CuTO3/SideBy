@@ -6,8 +6,14 @@ function isViewer(){return !!remoteID&&$('local').hidden}
 function refreshControls(){
  $('watchMic').textContent=micStream?'关闭麦克风':'开麦'
  $('watchShare').textContent=stream?'停止我的共享':feed?'开始我的共享':'共享画面'
- $('soundName').textContent=String(chosen?.[0]).startsWith('window:')?'应用声音':'系统声音'
- $('interp').disabled=chosen?.[0]==='demo'
+ $('soundName').textContent=audioOnly()||String(chosen?.[0]).startsWith('window:')?'应用声音':'系统声音'
+ $('interp').disabled=audioOnly()||chosen?.[0]==='demo'
+ $('audioPreview').hidden=!audioOnly()
+ if(audioOnly()){
+   pv.hidden=true;$('dimensions').textContent='仅分享应用声音'
+   $('full').disabled=true
+ }
+ for(const el of document.querySelectorAll('#presets button,#quality,#fps,#rate'))el.disabled=audioOnly()
 }
 $('watchMic').onclick=()=>$('mic').click()
 $('watchShare').onclick=()=>{if(feed)$('start').click();else openPicker('window')}
@@ -44,57 +50,75 @@ $('micGain').oninput=()=>{
 }
 $('interp').onchange=()=>call('interpolate',$('interp').checked)
 function pickerState(type){
- $('applySources').disabled=!selection.size
- $('applySources').textContent=stream?'切换共享':'确认预览'
- $('pickHint').textContent=type==='screen'?'选择一个屏幕。开启声音将包含所有应用。':'已选 '+selection.size+'/4 · 勾选要播放的应用声音，同一进程只混入一次'
- const list=$('audioSources');list.replaceChildren()
- if(type==='window')for(const [id,name] of selection){
-   const line=document.createElement('label'),box=document.createElement('input')
-   box.type='checkbox';box.checked=audioKeys.has(id)
-   box.onchange=()=>box.checked?audioKeys.add(id):audioKeys.delete(id)
-   line.append(box,document.createTextNode(name));line.title=name;list.append(line)
- }
+ const audio=type==='window'?audioKeys.size:0
+ $('applySources').disabled=!selection.size&&!audio
+ $('applySources').textContent=stream?'切换共享':isViewer()?'开始共享':'确认预览'
+ $('pickHint').textContent=type==='screen'?'整个屏幕会包含通知':'画面 '+selection.size+'/4 · 声音 '+audio+'/4 · 同一进程合并收音'
 }
-function toggleSource(id,name,b){
- if(selection.has(id)){selection.delete(id);audioKeys.delete(id)}
- else{
-   if(kind==='screen'){
-     selection.clear()
-     $('sources').querySelectorAll('.chosen').forEach(el=>el.classList.remove('chosen'))
+function sourceCard(id,name,img){
+ const card=document.createElement('div'),title=document.createElement('div')
+ title.textContent=name;card.title=name;card.dataset.source=id
+ card.append(img,title)
+ const row=document.createElement('div')
+ row.className='checks'
+ function check(label,audio){
+   const el=document.createElement('label'),box=document.createElement('input')
+   const collection=audio?audioKeys:selection
+   box.type='checkbox';box.checked=collection.has(id)
+   box.onchange=()=>{
+     if(kind==='screen'&&box.checked){
+       selection.clear()
+       for(const other of $('sources').querySelectorAll('input'))if(other!==box)other.checked=false
+     }
+     if(box.checked&&collection.size>=4){
+       box.checked=false;$('pickHint').textContent=label+'最多选择四个窗口';return
+     }
+     if(!box.checked)collection.delete(id)
+     else if(audio)audioKeys.add(id)
+     else selection.set(id,name)
+     pickerState(kind)
    }
-   if(selection.size>=4)return msg('最多可拼接四个窗口')
-   selection.set(id,name)
+   el.append(box,label);row.append(el)
+   return box
  }
- b.classList.toggle('chosen',selection.has(id))
- pickerState(kind)
+ const video=check('画面',false)
+ if(kind==='window')check('声音',true)
+ card.onclick=e=>{if(!e.target.closest('label,input'))video.click()}
+ card.append(row)
+ return card
 }
 function audioSelection(src){
  if(!$('sound').checked)return false
  if(String(src).startsWith('screen:'))return true
- const keys=Array.isArray(src)?src:[src]
- const list=sharedAudio.filter(id=>keys.includes(id))
- return list.length?list:keys
+ return sharedAudio.length?[...sharedAudio]:false
 }
+function audioOnly(){return Array.isArray(chosen?.[0])&&!chosen[0].length}
 async function changeSound(){
  if(!nativeFeed)return
+ if(audioOnly())return call('muteMedia',!$('sound').checked)
+ if($('sound').checked&&!sharedAudio.length&&!String(chosen[0]).startsWith('screen:')){
+   $('sound').checked=false;return openPicker('window')
+ }
  try{await call('switch',chosen[0],audioSelection(chosen[0]))}
  catch(e){$('sound').checked=!$('sound').checked;msg(error(e))}
 }
 $('applySources').onclick=async()=>{
  const ids=[...selection.keys()]
- if(!ids.length)return
+ if(!ids.length&&!audioKeys.size)return
  const src=ids.length===1?ids[0]:ids
- const label=[...selection.values()].join(' + ')
+ const label=ids.length?[...selection.values()].join(' + '):'仅声音 · '+audioKeys.size+' 个窗口'
  const before=$('sound').checked,prev=sharedAudio
  sharedAudio=[...audioKeys]
  $('sound').checked=kind==='screen'?before&&String(chosen?.[0]).startsWith('screen:'):!!sharedAudio.length
+ $('applySources').disabled=true
  try{
    if(nativeFeed){
      await call('switch',src,audioSelection(src))
      chosen=[src,label];state()
-   }else {const start=isViewer();await capture([src,label]);if(start&&feed&&!stream)$('start').click()}
+   }else {const start=isViewer();await capture([src,label]);if(!feed)throw Error('无法打开来源，请重新选择');if(start&&!stream)$('start').click()}
    $('picker').close()
  }catch(e){sharedAudio=prev;$('sound').checked=before;$('pickHint').textContent=error(e)}
+ finally{if($('picker').open)$('applySources').disabled=false}
 }
 function setMetricLabels(labels){
  ;['inFPS','outFPS','loss'].forEach((id,i)=>{const n=$(id).parentNode.firstChild;if(n.nodeValue!==labels[i])n.nodeValue=labels[i]})
@@ -102,7 +126,7 @@ function setMetricLabels(labels){
 function viewerStats(playing,output,received,dt){
  $('metrics').classList.remove('idle')
  setMetricLabels(['画面尺寸','播放帧率','播放缓冲'])
- $('inFPS').textContent=player.videoWidth&&!player.hidden?player.videoWidth+'×'+player.videoHeight:'—'
+ $('inFPS').textContent=watching&&trackKind===2?'仅声音':player.videoWidth&&!player.hidden?player.videoWidth+'×'+player.videoHeight:'—'
  $('outFPS').textContent=playing?Math.max(0,Math.round((output-prevRate)/dt))+' fps':'—'
  $('loss').textContent=playing?Math.max(0,Math.round(bufferTime*1000))+' ms':'—'
  $('rateTitle').textContent='接收速率'

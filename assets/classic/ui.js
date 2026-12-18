@@ -123,12 +123,9 @@ async function capture(item){
 function render(){
  const text=$('filter').value.toLowerCase()
  const cards=items.filter(x=>x[1].toLowerCase().includes(text)).map(([id,n,url])=>{
- const b=document.createElement('button'),img=document.createElement(url?'img':'span')
+ const img=document.createElement(url?'img':'span')
  if(url)img.src=url;else {img.className='placeholder';img.textContent=n.slice(0,1)}
- b.classList.toggle('chosen',selection.has(id));b.dataset.source=id;b.append(img,document.createTextNode(n));b.title=n;b.onclick=()=>{
- toggleSource(id,n,b)
- }
- return b})
+ return sourceCard(id,n,img)})
  $('sources').replaceChildren(...cards)
  if(!cards.length)$('sources').textContent='没有匹配的来源，请打开或还原窗口后刷新。'
 }
@@ -145,8 +142,8 @@ async function openPicker(t){
  if(id!==listSeq)return
  items=quick
  const active=new Set([chosen?.[0]].flat())
- for(const [key,name] of items)if(active.has(key)){
-   selection.set(key,name)
+ for(const [key,name] of items){
+   if(active.has(key))selection.set(key,name)
    if(sharedAudio.includes(key)&&$('sound').checked)audioKeys.add(key)
  }
  pickerState(t);render()
@@ -154,7 +151,7 @@ async function openPicker(t){
  if(id!==listSeq)return
  const map=new Map(found.map(([id,n,url])=>[id,url]))
  for(const x of items)x[2]=map.get(x[0])||''
- const buttons=$('sources').querySelectorAll('button')
+ const buttons=$('sources').querySelectorAll('[data-source]')
  for(const b of buttons){
  const url=map.get(b.dataset.source)
  if(url){const img=new Image();img.src=url;b.firstChild.replaceWith(img)}
@@ -225,7 +222,7 @@ on('watch',async()=>{
  try{$('pick').disabled=true;await send('watch',code);$('watch').textContent=remoteID?'停止观看':'停止回放';$('empty').textContent='正在缓冲…'}
  catch(e){leave();throw e}
 })
-let primed=false,withAudio=false,lastSeek=0,bufferTime=0
+let primed=false,trackKind=0,lastSeek=0,bufferTime=0
 let syncTimer=null,lastSync=-Infinity
 function pace(){
  if(!sb||sb.updating||!sb.buffered.length)return
@@ -274,12 +271,13 @@ live.listen((k,d)=>{
  if(!mse&&!d[0])return
  rxBytes+=d.byteLength;if(d[0])rxStarted=performance.now()
  if(d==='close'){leave();msg('直播已结束或连接断开');return}
- const reset=d[0]&&sb&&mse?.readyState==='open'&&withAudio===!!d[1]
+ const nextKind=d[0]&&d[1]&&new TextDecoder().decode(d.subarray(2,1026)).includes('SidebyAudioOnly')?2:d[1]
+ const reset=d[0]&&sb&&mse?.readyState==='open'&&trackKind===nextKind
  if(d[0]&&!reset){
- clear();withAudio=!!d[1];let m=mse=new MediaSource();player.src=url=URL.createObjectURL(m);player.hidden=false;$('empty').hidden=true
+ clear();trackKind=nextKind;let m=mse=new MediaSource();player.src=url=URL.createObjectURL(m);player.hidden=trackKind===2;$('empty').hidden=!player.hidden;if(player.hidden)$('empty').textContent='正在收听应用声音'
  m.onsourceopen=()=>{
  if(m!==mse||sb)return
- sb=m.addSourceBuffer('video/webm; codecs="vp8'+(d[1]?',opus':'')+'"')
+ sb=m.addSourceBuffer(trackKind===2?'audio/webm; codecs="opus"':'video/webm; codecs="vp8'+(d[1]?',opus':'')+'"')
  sb.onupdateend=pump;sb.onerror=()=>{if(m===mse)syncVideo(player.error?.message||'append')}
  pump()
  }
