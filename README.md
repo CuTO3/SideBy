@@ -103,7 +103,7 @@ Sideby 是一款给朋友们一起看游戏、聊语音的 Windows 桌面共享�
 | 版本 | 客户端与中转 | 使用说明 |
 | --- | --- | --- |
 | [0.7.1 · 主分支](https://github.com/CuTO3/SideBy/tree/main) | Electron 客户端、Go 中转 | [Windows 构建](https://github.com/CuTO3/SideBy/blob/main/BUILD71.txt) · [中转部署](https://github.com/CuTO3/SideBy/blob/main/relay7/README.txt) |
-| [0.8.0 Alpha 2 · Python 测试版](https://github.com/CuTO3/SideBy/tree/feature/python-classic) | Python 客户端和中转，沿用 0.7.1 界面 | [开发与运行](docs/development.md) · [中转部署](docs/relay.md) |
+| [0.8.0 Alpha 3 · Python 测试版](https://github.com/CuTO3/SideBy/releases/tag/v0.8.0-alpha.3) | Python 客户端和中转，沿用 0.7.1 界面 | [开发与运行](docs/development.md) · [中转部署](docs/relay.md) |
 
 当前分支是 **Python 测试版**。客户端和中转都使用 Python 3.12。首次使用需要重新添加服务器，旧版凭据不会自动导入。中转默认只允许本机访问，跨设备使用前请配置监听地址。
 
