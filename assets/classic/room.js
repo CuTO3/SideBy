@@ -3,8 +3,16 @@ const selection=new Map(),audioKeys=new Set(),mediaVolumes=new Map()
 let sharedAudio=[]
 window.nativeReady=()=>!!nativeFeed
 function isViewer(){return !!remoteID&&$('local').hidden}
+function renderSwitches(){
+ for(const id of ['mic','interp','sound']){
+   const input=$(id)
+   input.nextElementSibling.classList.toggle('isOn',input.checked)
+ }
+ $('watchMic').setAttribute('aria-pressed',String($('mic').checked))
+}
+for(const id of ['mic','interp','sound'])$(id).addEventListener('input',renderSwitches)
 function refreshControls(){
- $('watchMic').textContent=micStream?'关闭麦克风':'开麦'
+ renderSwitches()
  $('watchShare').textContent=stream?'停止我的共享':feed?'开始我的共享':'共享画面'
  $('soundName').textContent=audioOnly()||String(chosen?.[0]).startsWith('window:')?'应用声音':'系统声音'
  $('interp').disabled=audioOnly()||chosen?.[0]==='demo'
@@ -93,14 +101,16 @@ function audioSelection(src){
  return sharedAudio.length?[...sharedAudio]:false
 }
 function audioOnly(){return Array.isArray(chosen?.[0])&&!chosen[0].length}
+let soundRevision=0
 async function changeSound(){
+ const revision=++soundRevision
  if(!nativeFeed)return
  if(audioOnly())return call('muteMedia',!$('sound').checked)
  if($('sound').checked&&!sharedAudio.length&&!String(chosen[0]).startsWith('screen:')){
-   $('sound').checked=false;return openPicker('window')
+   $('sound').checked=false;renderSwitches();return openPicker('window')
  }
  try{await call('switch',chosen[0],audioSelection(chosen[0]))}
- catch(e){$('sound').checked=!$('sound').checked;msg(error(e))}
+ catch(e){if(revision!==soundRevision)return;$('sound').checked=!$('sound').checked;renderSwitches();msg(error(e))}
 }
 $('applySources').onclick=async()=>{
  const ids=[...selection.keys()]
@@ -108,7 +118,7 @@ $('applySources').onclick=async()=>{
  const src=ids.length===1?ids[0]:ids
  const label=ids.length?[...selection.values()].join(' + '):'仅声音 · '+audioKeys.size+' 个窗口'
  const before=$('sound').checked,prev=sharedAudio
- sharedAudio=[...audioKeys]
+ soundRevision++;sharedAudio=[...audioKeys]
  $('sound').checked=kind==='screen'?before&&String(chosen?.[0]).startsWith('screen:'):!!sharedAudio.length
  $('applySources').disabled=true
  try{
@@ -117,7 +127,7 @@ $('applySources').onclick=async()=>{
      chosen=[src,label];state()
    }else {const start=isViewer();await capture([src,label]);if(!feed)throw Error('无法打开来源，请重新选择');if(start&&!stream)$('start').click()}
    $('picker').close()
- }catch(e){sharedAudio=prev;$('sound').checked=before;$('pickHint').textContent=error(e)}
+ }catch(e){sharedAudio=prev;$('sound').checked=before;renderSwitches();$('pickHint').textContent=error(e)}
  finally{if($('picker').open)$('applySources').disabled=false}
 }
 function setMetricLabels(labels){

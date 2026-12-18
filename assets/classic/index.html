@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self'"><title>Sideby 比邻</title><link rel="stylesheet" href="style.css"><body>
+<!DOCTYPE html><html lang="zh"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self'"><title>Sideby 比邻</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="welcome.css"><body>
 <header><strong><img src="logo.svg">Sideby <span>比邻</span></strong><button id="back" title="返回 · Alt + ←"><svg
   class="lucide lucide-arrow-left"
   xmlns="http://www.w3.org/2000/svg"
@@ -120,8 +120,13 @@
   <path d="M18 6 6 18" />
   <path d="m6 6 12 12" />
 </svg></button></div></header>
-<div id="welcome"><aside id="landing"><img src="logo.svg"><h1>Sideby 比邻</h1><p>隔着屏幕，也能坐在你身旁。</p></aside><aside id="directory" hidden><div class="row"><h2 class="grow" id="roomHeading">本机房间</h2><small id="roomCount"></small><button id="reloadRooms">刷新</button></div><div id="rooms">正在获取房间列表…</div></aside>
-<div class="forms"><section id="login" hidden><div class="row"><h2 class="grow">服务器</h2><button id="addServer">＋ 添加服务器</button></div><p>保存到本机后，点击连接才会接入。</p><div id="profiles"></div><button id="demo"><svg
+<div id="welcome"><aside id="landing"><canvas id="horizon" width="1280" height="720"></canvas>
+<div class="brand"><img src="logo.svg" alt=""><h1>Sideby 比邻</h1><p>隔着屏幕，也能坐在你身旁。</p></div>
+<button id="returnStudio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>返回工作台</span></button></aside><aside id="directory" hidden><div class="row"><h2 class="grow" id="roomHeading">本机房间</h2><small id="roomCount"></small><button id="reloadRooms">刷新</button></div><div id="rooms">正在获取房间列表…</div></aside>
+<div class="forms"><section id="login" hidden>
+<div class="row"><h2 class="grow">选择服务器</h2><button id="addServer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>添加服务器</button></div>
+<div class="groupLabel">已保存 <span id="serverCount"></span></div>
+<div id="profiles"></div><div class="groupLabel">离线模式</div><button id="demo"><svg
   class="lucide lucide-laptop"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -135,7 +140,7 @@
 >
   <path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z" />
   <path d="M20.054 15.987H3.946" />
-</svg> 本地模拟服务器 <em>当前</em></button><button id="returnStudio" class="primary">返回上一页</button></section>
+</svg><span>本机测试<small>预览画面和声音，无需连接服务器</small></span><em>当前</em></button></section>
 <section id="lobby" hidden><h2>进入房间</h2><small id="headline"></small>
 <label>昵称</label><input id="nick" maxlength="20" placeholder="房间内显示的名字">
 <label>房间名 · 创建时可填</label><input id="titleRoom" maxlength="26" placeholder="默认使用昵称"><label>房间号 · 加入时填写</label><input id="number" maxlength="6" inputmode="numeric" placeholder="六位数字">
@@ -319,7 +324,7 @@
   <path d="M3 16v3a2 2 0 0 0 2 2h3" />
   <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
 </svg></button></div>
-<div class="row strip" hidden id="remoteBar"><button id="watchMic">开麦</button><button id="watchShare">共享画面</button><select id="pick" class="grow"></select><button class="primary" id="watch">观看</button><select id="buffer" title="观看缓冲"><option value=".14" selected>低延迟</option><option value=".35">均衡</option><option value=".85">抗抖动</option></select><small id="stats"></small><button id="remoteMini" title="置顶小窗 · M"><svg
+<div class="row strip" hidden id="remoteBar"><button id="watchMic" aria-pressed="false">麦克风<span class="switchTrack" aria-hidden="true"></span></button><button id="watchShare">共享画面</button><select id="pick" class="grow"></select><button class="primary" id="watch">观看</button><select id="buffer" title="观看缓冲"><option value=".14" selected>低延迟</option><option value=".35">均衡</option><option value=".85">抗抖动</option></select><small id="stats"></small><button id="remoteMini" title="置顶小窗 · M"><svg
   class="lucide lucide-picture-in-picture-2"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -380,7 +385,7 @@
 >
   <path d="m6 9 6 6 6-6" />
 </svg></button><h2>画质预设</h2><div id="presets"><button data-p="540,120,0">流畅</button><button data-p="900,60,0">均衡</button><button data-p="1080,30,0">高清</button></div><small id="policy"></small><label>分辨率上限 / 帧率上限</label><div class="row"><select id="quality"><option value="360" >360p</option><option value="480" >480p</option><option value="540" >540p</option><option value="720" selected>720p</option><option value="900" >900p</option><option value="1080" >1080p</option><option value="1440" >1440p</option><option value="2160" >2160p</option></select><select id="fps"><option value="15" >15 fps</option><option value="24" >24 fps</option><option value="30" >30 fps</option><option value="45" >45 fps</option><option value="50" >50 fps</option><option value="60" selected>60 fps</option><option value="90" >90 fps</option><option value="120" >120 fps</option></select></div><label>视频码率上限</label><select id="rate"><option value="0">Auto</option><option value="350" >0.35 Mbps</option><option value="550" >0.55 Mbps</option><option value="800" >0.8 Mbps</option><option value="1000" >1 Mbps</option><option value="1200" >1.2 Mbps</option><option value="1500" >1.5 Mbps</option><option value="1800" >1.8 Mbps</option><option value="2200" selected>2.2 Mbps</option><option value="2500" >2.5 Mbps</option><option value="3000" >3 Mbps</option><option value="3600" >3.6 Mbps</option><option value="4500" >4.5 Mbps</option><option value="6000" >6 Mbps</option><option value="8000" >8 Mbps</option><option value="10000" >10 Mbps</option><option value="12000" >12 Mbps</option><option value="16000" >16 Mbps</option><option value="20000" >20 Mbps</option></select>
-<label class="toggle" title="混合相邻帧，适合低帧率窗口，快速运动可能有重影">插帧<input id="interp" type="checkbox"></label><h2>音频电平</h2><label class="toggle"><svg
+<label class="toggle" title="混合相邻帧，适合低帧率窗口，快速运动可能有重影">插帧<input id="interp" type="checkbox"><span class="switchTrack" aria-hidden="true"></span></label><h2>音频电平</h2><label class="toggle"><svg
   class="lucide lucide-volume-2"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -395,7 +400,7 @@
   <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
   <path d="M16 9a5 5 0 0 1 0 6" />
   <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />
-</svg> <span id="soundName">系统声音</span><input type="checkbox" id="sound"></label><div class="meter"><div id="sysMeter"></div></div><label class="toggle"><svg
+</svg> <span id="soundName">系统声音</span><input type="checkbox" id="sound"><span class="switchTrack" aria-hidden="true"></span></label><div class="meter"><div id="sysMeter"></div></div><label class="toggle"><svg
   class="lucide lucide-mic"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -410,7 +415,7 @@
   <path d="M12 19v3" />
   <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
   <rect x="9" y="2" width="6" height="13" rx="3" />
-</svg> <span id="micLabel">麦克风</span><input type="checkbox" id="mic"></label><div class="meter"><div id="micMeter"></div></div><label class="gain">麦克风增益<input type="range" id="micGain" min="0" max="400" step="5" value="150"><output id="gainValue">150%</output></label><p id="note">系统声音会包含其他应用的声音。</p><div class="grow"></div>
+</svg> <span id="micLabel">麦克风</span><input type="checkbox" id="mic"><span class="switchTrack" aria-hidden="true"></span></label><div class="meter"><div id="micMeter"></div></div><label class="gain">麦克风增益<input type="range" id="micGain" min="0" max="400" step="5" value="150"><output id="gainValue">150%</output></label><p id="note">系统声音会包含其他应用的声音。</p><div class="grow"></div>
 <div id="share" hidden><small id="count"></small> <small id="throughput"></small></div><div class="row actions"><button id="pause" disabled title="暂停或恢复编码 · P"><svg
   class="lucide lucide-pause"
   xmlns="http://www.w3.org/2000/svg"
@@ -426,10 +431,11 @@
   <rect x="14" y="3" width="5" height="18" rx="1" />
   <rect x="5" y="3" width="5" height="18" rx="1" />
 </svg></button><button id="start" class="primary" disabled>开始测试</button></div></section></main>
+<dialog id="removeProfile"><h2>移除服务器？</h2><p id="removeText"></p><div class="row"><button id="cancelRemove">取消</button><button class="danger" id="removeConfirm">移除</button></div></dialog>
 <dialog id="editor"><form id="profileForm"><h2 id="editTitle">添加服务器</h2>
-<label>名称</label><input id="serverName" placeholder="例如 CuCl" maxlength="48" required>
-<div class="row"><div class="grow"><label>IP 地址或域名</label><input id="serverHost" placeholder="live.example.com" required></div><div class="portBox"><label>端口</label><input id="serverPort" type="number" min="1" max="65535" required></div></div>
-<label>服务器 Token</label><input id="serverKey" autocomplete="off" type="password"><p>凭据由 Windows 加密保存在这台电脑上。</p>
+<label for="serverName">服务器名称</label><input id="serverName" placeholder="例如  朋友的游戏房" maxlength="48" required>
+<div class="row"><div class="grow"><label for="serverHost">地址</label><input id="serverHost" placeholder="live.example.com" required></div><div class="portBox"><label for="serverPort">端口</label><input id="serverPort" type="number" min="1" max="65535" required></div></div>
+<label for="serverKey">访问令牌 Token</label><input id="serverKey" autocomplete="off" type="password"><p>Token 由 Windows 加密保存在本机。</p>
 <p id="editError" role="alert"></p><div class="row"><button type="button" id="cancelEdit">取消</button><button class="primary grow" id="saveProfile">保存服务器</button></div></form></dialog><dialog id="picker"><div class="row"><h2 class="grow">选择画面和声音</h2><button id="refresh" title="刷新"><svg
   class="lucide lucide-refresh-cw"
   xmlns="http://www.w3.org/2000/svg"

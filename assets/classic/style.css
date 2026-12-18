@@ -34,7 +34,7 @@ article,.settings{display:flex;flex-direction:column}.settings{padding:22px}.set
 #status,#count{color:#79deca}#status.live{color:#ff879b}#share{text-align:center;margin:10px}#start{height:47px}
 #choose{text-align:left}#selected,#who,#dimensions{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}hr{border:0;border-top:1px solid var(--line);margin:22px 0 8px;width:100%}
 .toggle{color:#e2e8f5;margin:10px 0;font-size:14px;cursor:pointer}input[type=checkbox]{width:16px;height:16px;vertical-align:middle;accent-color:#788aff}
-.toggle input{margin-left:auto;appearance:none;width:37px;height:21px;padding:2px;border:none;background:#424b62;border-radius:30px;cursor:pointer}.toggle input:after{content:'';display:block;width:17px;height:17px;background:white;border-radius:50%}.toggle input:checked{background:#6777ef}.toggle input:checked:after{transform:translateX(16px)}
+
 dialog{width:min(790px,90vw);color:inherit;padding:22px}dialog::backdrop{background:#050711b8;backdrop-filter:blur(5px)}dialog .tabs{margin:18px 0 12px}dialog p{margin-bottom:0}
 #sources{margin-top:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-height:45vh;overflow:auto}
 #sources button{display:block;height:auto;padding:8px;overflow:hidden;text-overflow:ellipsis;text-align:left;font-size:13px}#sources button:hover{border-color:#91a5ff}#sources img,#sources .placeholder{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#0a0e17;border-radius:6px;margin-bottom:8px}
@@ -45,7 +45,7 @@ dialog{width:min(790px,90vw);color:inherit;padding:22px}dialog::backdrop{backgro
 
 #directory{padding:30px;justify-content:flex-start;min-width:0}#rooms{margin-top:18px;max-height:435px;overflow:auto;color:#beccdf}#rooms button{width:100%;height:auto;align-items:start;flex-direction:column;gap:4px;padding:14px 16px;margin-bottom:10px}#rooms button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}#rooms button:hover{border-color:#7c92fe}#network,#throughput{color:#83dfcc}
 .voicebar{padding-right:10px}#mute{height:32px;font-size:12px}#people span{padding:3px 8px;border-radius:6px;background:#242b3c}#people .talking{background:#1c4c44;color:#8effce}
-.settings{overflow:auto}.settings>*{flex-shrink:0}.settings label{margin:10px 0 5px}.settings hr{margin:13px 0 4px}.settings p{margin:5px 0;font-size:12px}.settings select{padding:0 8px}#share{margin:6px 0}.forms{padding:24px 34px}#lobby label{margin-top:8px}#lobby p{margin-bottom:12px}#welcome:has(#lobby:not([hidden])){margin:20px auto}#rate,#quality,#fps{height:38px}
+.settings{overflow:auto}.settings>*{flex-shrink:0}.settings label{margin:10px 0 5px}.settings hr{margin:13px 0 4px}.settings p{margin:5px 0;font-size:12px}.settings select{padding:0 8px}#share{margin:6px 0}.forms{padding:24px 34px}#lobby label{margin-top:8px}#lobby p{margin-bottom:12px}#rate,#quality,#fps{height:38px}
 
 #buffer{width:102px}#stats{font-size:12px}#remoteBar{flex-wrap:wrap}#pick{min-width:95px}#remoteBar select{height:35px}
 
@@ -78,7 +78,7 @@ body.cinema header,.cinema .settings,.cinema .strip,.cinema #msg{display:none!im
 .cinema main,.cinema article,.cinema #stage{position:fixed;inset:0;width:100vw;height:100vh;display:block;padding:0;border:0;border-radius:0;background:black}
 .cinema #local,.cinema #remote{background:black}.cinema #local:before,.cinema #local:after{display:none}
 .cinema.quiet #shrink{opacity:0;pointer-events:none}.cinema.quiet #stage,.cinema.quiet video{cursor:none}
-@media(max-height:720px){.settings{padding:14px 18px}.settings label{margin-top:7px}.settings h2{padding-bottom:6px}.settings hr{margin-top:9px}#welcome:has(#lobby:not([hidden])){margin:10px auto}.forms{padding:15px 30px}}
+@media(max-height:720px){.settings{padding:14px 18px}.settings label{margin-top:7px}.settings h2{padding-bottom:6px}.settings hr{margin-top:9px}.forms{padding:15px 30px}}
 
 
 #dan{position:absolute;inset:0;z-index:4;overflow:hidden;pointer-events:none}
@@ -161,7 +161,7 @@ body.cinema #stage,body.floating #stage{margin:0;border-radius:0}
 header strong span{letter-spacing:1px;font-size:15px;margin-left:3px}.hero small{font:500 14px "Microsoft YaHei UI";letter-spacing:4px;color:#dedcff}
 
 #editor{width:min(440px,90vw)}.portBox{width:96px}#editError{color:#ff98a6}#profiles{max-height:290px;overflow:auto}.serverCard{display:flex;align-items:center;gap:6px;padding:14px 0;border-bottom:1px solid var(--line)}.serverCard b,.serverCard small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.serverCard button,#addServer{padding:0 9px;font-size:13px;height:33px}.serverCard button:last-child,#addServer{background:#5f6de8}
-#welcome:has(#login:not([hidden])){grid-template-columns:35% 65%;margin:20px auto}#login .primary{width:100%}#servers{color:var(--blue)}#policy{display:block;margin-top:6px;font-size:12px}
+#login .primary{width:100%}#servers{color:var(--blue)}#policy{display:block;margin-top:6px;font-size:12px}
 .online #pick,.online #watch,.online .voicebar,.online #people{display:flex}.online #people{padding:6px}.online #remoteBar{flex-wrap:wrap}.online #stats{max-width:165px}
 body[data-page="login"] #servers,body[data-page="lobby"] #servers,.online #servers{display:none}
 .online .settings{scrollbar-width:thin}
@@ -263,3 +263,13 @@ button:active:not(:disabled){filter:brightness(1.22)}
 #picker #sources{max-height:42vh}
 #player::-webkit-media-controls{display:none!important}
 @media(max-width:1050px){.inRoom #metrics:not(.idle){grid-template-columns:repeat(4,1fr) 102px;padding:5px}.inRoom #metrics:not(.idle) div{padding:0 2px}.inRoom #metrics b{font-size:11px}}
+/* 滑块和底色直接由当前输入状态驱动，不依赖原生复选框绘制。 */
+.settings .toggle{position:relative;min-height:30px;touch-action:manipulation}
+.settings .toggle input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;padding:0}
+.switchTrack{margin-left:auto;flex:none;display:block;width:38px;height:22px;border-radius:12px;padding:3px;background:#444e67;pointer-events:none}
+.switchTrack:before{content:"";display:block;width:16px;height:16px;border-radius:50%;background:#fff}
+.switchTrack.isOn,#watchMic[aria-pressed=true] .switchTrack{background:#6579fb}
+.switchTrack.isOn:before,#watchMic[aria-pressed=true] .switchTrack:before{margin-left:16px}
+.toggle input:focus-visible+.switchTrack{outline:2px solid #a0b3ff;outline-offset:2px}
+.toggle input:disabled+.switchTrack{opacity:.5}
+.toggle:has(input:disabled){color:#808ba2}

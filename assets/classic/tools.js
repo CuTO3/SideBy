@@ -132,7 +132,7 @@ labels()
 
 let above=false
 function setLayer(v){
- above=v;$('overlay').setAttribute('aria-pressed',String(v));$('overlay').textContent=v?'已置顶':'置顶'
+ above=v;$('overlay').setAttribute('aria-pressed',String(v))
 }
 function disableLayer(){setLayer(false);call('layer',false)}
 on('overlay',async()=>{
@@ -141,7 +141,6 @@ on('overlay',async()=>{
  setLayer(v)
  if(v){
  toggleDan(true);cleanDan()
- await call('line','置顶弹幕已开启','#80ffdd')
- msg('当前显示器顶部显示弹幕 · 再点一次关闭')
+
  }
 })

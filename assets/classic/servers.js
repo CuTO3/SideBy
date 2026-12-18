@@ -1,4 +1,13 @@
 
+paint($('horizon'),0)
+let removal=null
+$('cancelRemove').onclick=()=>$('removeProfile').close()
+on('removeConfirm',async()=>{
+ if(!removal)return
+ await call('profile','delete',removal.id)
+ $('removeProfile').close();await profiles()
+})
+$('removeProfile').onclose=()=>{removal=null}
 function setMode(id,title){
  remoteID=id;lost=false
  document.body.classList.toggle('online',!!id)
@@ -21,32 +30,54 @@ function editProfile(row){
  $('serverPort').value=row?.port||28600
  $('serverKey').value='';$('serverKey').placeholder=row?'留空保留原 Token':'粘贴完整 Token'
  $('editError').textContent=''
+ $('serverKey').required=!row
  $('editor').showModal();$('serverName').focus()
 }
 async function profiles(){
  const rows=await call('profile','list')
  const box=$('profiles');box.replaceChildren()
+ $('returnStudio').querySelector('span').textContent=previousPage==='desk'?'返回工作台':'返回房间大厅'
+ $('serverCount').textContent=rows.length
+ if(!rows.length){
+   const empty=document.createElement('div')
+   empty.className='emptyList';empty.textContent='还没有保存的服务器'
+   const tip=document.createElement('small')
+   tip.textContent='添加朋友提供的地址和 Token，即可进入房间大厅。'
+   empty.append(tip);box.append(empty)
+ }
  $('demo').querySelector('em').textContent=remoteID?'切回本地':'当前'
  for(const item of rows){
  const card=document.createElement('div'),desc=document.createElement('div'),title=document.createElement('b'),address=document.createElement('small')
  card.className='serverCard';desc.className='grow'
  title.textContent=item.title;address.textContent=(item.host.includes(':')?'['+item.host+']':item.host)+':'+item.port
- desc.append(title,address);card.append(desc)
+ const icon=document.createElement('span');icon.className='serverGlyph'
+ icon.innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" fill="none"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M6 7h2m-2 10h2"/></svg>'
+ address.title=address.textContent;title.title=item.title
+ desc.append(title,address);card.append(icon,desc)
  function button(text,fn){
  const b=document.createElement('button');b.textContent=text
+ const path={'编辑':'M4 16 16 4l4 4L8 20H4zM14 6l4 4','删除':'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7'}[text]
+ if(path){
+   b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="'+path+'"/></svg>'
+   b.title=text;b.setAttribute('aria-label',text+' '+item.title)
+ }
  b.onclick=async()=>{if(pending)return;try{await fn(b)}catch(e){msg(error(e))}}
  card.append(b)
  }
  if(item.id===remoteID)button('已连接',()=>returnPage())
  else{
  button('编辑',()=>editProfile(item))
- button('删除',async()=>{if(confirm('删除 '+item.title+' 的本机配置？')){await call('profile','delete',item.id);await profiles()}})
+ button('删除',()=>{
+   removal=item
+   $('removeText').textContent='从本机移除「'+item.title+'」和已保存的 Token？服务器上的房间不受影响。'
+   $('removeProfile').showModal()
+ })
  button('连接',async b=>{
- pending=true;b.textContent='连接中'
+ pending=true;b.textContent='连接中';$('login').inert=true;b.setAttribute('aria-busy','true')
  try{
  const title=await call('profile','connect',item.id)
  setMode(item.id,title);show('lobby');directory();msg('已连接 '+title)
- }finally{pending=false;b.textContent='连接'}
+ }finally{pending=false;$('login').inert=false;b.removeAttribute('aria-busy');b.textContent='连接'}
  })
  }
  box.append(card)

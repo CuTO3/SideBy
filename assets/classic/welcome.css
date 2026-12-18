@@ -1,0 +1,59 @@
+/* 服务器与房间共用居中的双栏布局。 */
+body:is([data-page=login],[data-page=lobby]){
+ min-height:100vh;background:radial-gradient(ellipse at 45% 43%,#171c30,transparent 71%),#0c0f16
+}
+body #welcome:has(section:not([hidden])){
+ position:absolute;inset:54px 0 0;margin:auto;width:min(960px,92vw);height:min(508px,100vh - 102px);
+ grid-template-columns:38% minmax(0,1fr);border-radius:22px;box-shadow:0 24px 75px #05071270;
+ background:#171b26;border-color:#30374a
+}
+#landing{position:relative;overflow:hidden;isolation:isolate;align-items:flex-start;justify-content:space-between;padding:36px}
+#horizon,#landing:after{position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover;object-position:82% 50%}
+#landing:after{content:'';z-index:-1;background:linear-gradient(180deg,#10132d88,#11143360 30%,transparent 55%,#090c2455)}
+#landing .brand img{width:60px}
+#landing h1{font-size:29px;margin:9px 0 0;letter-spacing:-.5px}
+#landing p{margin-top:4px;color:#eeeefe;letter-spacing:.6px}
+#returnStudio{font-size:13px;background:#192444a8;border-color:#b5c8ff42;border-radius:10px;height:37px}
+#returnStudio:hover{background:#384773}
+#welcome .forms{min-width:0;min-height:0;padding:32px 36px;justify-content:flex-start}
+#login{display:flex;flex-direction:column;min-height:0;height:100%}
+#login h2,#lobby h2,#directory h2{font-size:22px}
+#login #addServer{flex:0 0 auto;gap:5px;height:36px;font-size:13px;padding:0 12px;color:#bcc9ff;background:#252e4b;border-color:#394875}
+#login #addServer:hover{background:#364578}
+.groupLabel{margin:26px 0 10px;font-size:13px;color:#a4afc5}
+#serverCount{display:inline-block;background:#292f40;color:#bbc8df;margin-left:4px;padding:0 6px;line-height:19px;border-radius:6px}
+#profiles{flex:1;min-height:0;scrollbar-gutter:auto;overflow:auto}
+#profiles .serverCard,#login #demo{background:#1f2533;border:1px solid #313a50;border-radius:14px;height:78px;gap:8px;padding:12px 15px;margin:0 0 10px}
+#profiles .serverCard:hover,#login #demo:hover{border-color:#4a5883;background:#222a3b}
+.serverGlyph,#login #demo svg{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:#323c66;color:#abbaFF;flex-shrink:0;margin-right:5px}
+.serverGlyph svg{width:22px;height:22px}
+.serverCard b,#demo span{font-size:15px;font-weight:600;text-align:left}
+.serverCard small,#login #demo small{display:block;font-size:12px;font-weight:400;color:#a4b0c8;line-height:20px;margin-top:3px}
+#profiles button:not(:last-child){background:none;border:none;width:30px;padding:0;color:#9eabc4}
+#profiles button:not(:last-child):hover{background:#35405a;color:white}
+#profiles button:nth-last-child(2):hover{color:#ff9ba8}
+#profiles button:last-child{height:35px;width:76px;font-size:13px;background:#596df1;border-color:#7081ef}
+#profiles button:last-child:hover{background:#697cf7}
+#profiles button[aria-busy=true]{background:#323e67}
+#login #demo{margin:0;flex:none}
+#login #demo svg{padding:9px;background:#203e43;color:#68decc}
+#login #demo em{font-size:12px;padding:4px 9px;border-radius:7px;background:#213c40}
+.emptyList{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#cfdaef;font-size:15px;gap:6px;padding:16px;border:1px dashed #374057;border-radius:14px}
+#welcome:has(#lobby:not([hidden])){grid-template-columns:1fr 1fr;height:min(550px,100vh - 92px)}
+#directory{background:linear-gradient(150deg,#202744,#191e31);padding:32px;min-height:0}
+#directory #rooms{flex:1;max-height:none}
+#directory #rooms button{background:#282f49;border-radius:12px}
+#directory #rooms button:hover{background:#303958}
+#rooms .emptyList{border-color:#404967}
+#lobby #headline{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+#lobby input{height:39px}
+#lobby label{margin:9px 0 4px}
+#lobby #roomHint{margin:8px 0 14px}
+#editor,#removeProfile{width:min(440px,90vw);padding:28px;border:1px solid #39415a;border-radius:18px;box-shadow:0 18px 90px #02041591;background:#191e2b}
+#editor label{margin:16px 0 6px}
+#editor input{background:#101521}
+#editor p,#removeProfile p{overflow-wrap:anywhere}
+#editError:empty{display:none}
+#editor form>.row:last-child,#removeProfile .row{justify-content:flex-end;gap:10px;padding-top:16px;border-top:1px solid #303748}
+#editor form>.row:last-child button,#removeProfile button{min-width:85px;height:38px;flex:none}
+#editor #saveProfile{width:116px}

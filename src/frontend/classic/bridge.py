@@ -23,6 +23,7 @@ class Bridge(QObject):
     response = Signal(int, str)
     streamEvent = Signal(str, str)
     problem = Signal(object, str)
+    mic_ready = Signal(object, int)
     video = Signal(object, bytes)
     completed = Signal(int, object, str)
     resolved = Signal(int, object, object, object)
@@ -42,6 +43,7 @@ class Bridge(QObject):
         self.closed = False
         self.preview_id = None
         self.problem.connect(self.failed)
+        self.mic_ready.connect(self.confirm_mic)
         self.video.connect(self.forward)
         self.completed.connect(self.reply)
         self.resolved.connect(self.apply_selection)
@@ -78,7 +80,11 @@ class Bridge(QObject):
             self.share = None
             self.preview_id = None
 
-    def microphone(self, on):
+    def confirm_mic(self, stop, epoch):
+        if self.mic is stop and not stop.is_set():
+            self.notify(["micReady", epoch])
+
+    def microphone(self, on, epoch=0):
         if self.mic:
             self.mic.set()
             self.mic = None
@@ -102,6 +108,8 @@ class Bridge(QObject):
                 lambda e: self.problem.emit(stop, e),
                 level,
                 lambda: self.mic_gain,
+                None,
+                lambda: self.mic_ready.emit(stop, epoch),
             )
 
     def selection(self, key, sound):
@@ -176,10 +184,10 @@ class Bridge(QObject):
         if frame is None or frame is self.preview_id:
             return None
         self.preview_id = frame
-        if frame.shape[1] > 960:
-            frame = cv2.resize(frame, (960, max(1, round(frame.shape[0] * 960 / frame.shape[1]))))
+        if frame.shape[1] > 1920:
+            frame = cv2.resize(frame, (1920, max(1, round(frame.shape[0] * 1920 / frame.shape[1]))))
         ok, buf = cv2.imencode(
-            ".jpg", cv2.cvtColor(frame, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 85]
+            ".jpg", cv2.cvtColor(frame, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 93]
         )
         if ok and share is self.share:
             return base64.b64encode(buf).decode()
@@ -254,7 +262,7 @@ class Bridge(QObject):
             elif op == "release":
                 self.release()
             elif op == "mic":
-                self.microphone(args[0])
+                self.microphone(*args)
             elif op == "levels":
                 s = self.share
                 result = [

@@ -30,6 +30,10 @@ on('copy',async()=>{await call('copy',$('room').textContent);msg('已复制房�
 on('exit',async()=>{closeAudio();stop();if(offline)return location.reload();leave();await send('leave')})
 async function control([op,a,b,c,title,...rest]){
  if(op==='captureError'){stop();return msg('采集停止 · '+a)}
+ if(op==='micReady'){
+   if(a!==micEpoch||!$('mic').checked)return
+   micStream=true;refreshControls();send('mic','on');return
+ }
  if(op==='micError'){micOff();return msg('开麦失败 · '+a)}
  if(op==='chat'){if(a!==user&&enabled)drawLine(a+'  '+b);return}
  statsControl(op,a,b,c,title,...rest)
@@ -306,7 +310,7 @@ on('reloadRooms',directory)
 function renderRooms(rows){
  $('roomCount').textContent=rows.length+' 个房间'
  const box=$('rooms');box.replaceChildren()
- if(!rows.length){box.textContent='还没有房间，创建一个邀请朋友吧。';return}
+ if(!rows.length){box.innerHTML='<div class="emptyList">还没有房间<small>创建房间，邀请朋友一起看。</small></div>';return}
  for(const [id,title,size,num,locked] of rows.sort((a,b)=>b[3]-a[3]||a[0].localeCompare(b[0]))){
  const btn=document.createElement('button'),l=document.createElement('span'),tag=document.createElement('small')
  l.textContent=title;l.title=title;tag.textContent=id+'  ·  '+size+'/8 人  ·  '+(num?num+' 路共享':'空闲')+(locked?'  ·  需密码':'')
@@ -518,7 +522,7 @@ setInterval(()=>{
 },150)
 function micOff(signal=true){
  micEpoch++;micStream=null;call('mic',false)
- $('mic').checked=false;refreshControls();$('micLabel').textContent='麦克风'
+ $('mic').checked=false;refreshControls()
  if(signal&&!lost)send('mic','off')
 }
 function closeAudio(){
@@ -530,9 +534,8 @@ $('mic').onchange=async()=>{
  if(!$('mic').checked)return micOff()
  const id=++micEpoch
  try{
-   await call('mic',true)
-   if(id!==micEpoch)return
-   micStream=true;refreshControls();$('micLabel').textContent='麦克风已开启';send('mic','on')
+   refreshControls()
+   await call('mic',true,id)
  }catch(e){if(id===micEpoch){micOff();msg('开麦失败 · '+error(e))}}
 }
 function voicePacket(d){
@@ -586,7 +589,7 @@ on('full',toggleFull);on('big',toggleFull);on('shrink',()=>call('fullscreen',fal
 for(const v of [pv,player])v.ondblclick=e=>{e.preventDefault();toggleFull()}
 on('min',()=>call('min'));on('max',()=>call('max'));on('quit',()=>call('quit'))
 function back(){
- if($('editor').open)return $('editor').close();if($('picker').open)return $('picker').close()
+ if($('removeProfile').open)return $('removeProfile').close();if($('editor').open)return $('editor').close();if($('picker').open)return $('picker').close()
  if(fullscreen)return call('fullscreen',false)
  if(!$('login').hidden)return returnPage()
  if(!$('desk').hidden)return $('exit').click()
@@ -594,7 +597,7 @@ function back(){
 }
 on('back',back)
 document.addEventListener('keydown',e=>{
- if(e.repeat||$('editor').open)return
+ if(e.repeat||$('editor').open||$('removeProfile').open)return
  if(e.key==='F11'){e.preventDefault();toggleFull()}
  else if((e.altKey&&e.key==='ArrowLeft')||e.key==='Escape'&&(fullscreen||!$('login').hidden)){
  e.preventDefault();back()
