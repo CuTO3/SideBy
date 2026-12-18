@@ -129,3 +129,100 @@ def test_option_bounds(monkeypatch):
     for value in (True, -1, "30", None, 1000):
         monkeypatch.setitem(settings, "fps", value)
         assert option("fps", 30, 1, 120) == 30
+
+
+def test_microphone_gain_meter(monkeypatch):
+    from src.core.media import audio, wasapi
+
+    levels, packets = [], []
+    gains = iter([0.0, 2.0, 10.0])
+    opened = threading.Event()
+
+    def source(stop, mic, hwnds, ready):
+        assert mic and hwnds is None
+        ready()
+        for _ in range(3):
+            yield tone()[:, :1]
+
+    monkeypatch.setattr(wasapi, "capture", source)
+    audio.record(
+        threading.Event(),
+        True,
+        packets.append,
+        pytest.fail,
+        levels.append,
+        lambda: next(gains),
+        ready=opened.set,
+    )
+    assert opened.is_set()
+    assert levels == pytest.approx([0, 0.8, 1.0])
+    assert [b[1] for b in packets] == [0, 1, 1]
+
+
+def test_no_global_fallback(monkeypatch):
+    from src.core.media import audio, wasapi
+
+    def wrong(*args):
+        pytest.fail("禁止从窗口声音回退到全局")
+
+    monkeypatch.setattr(wasapi, "default_client", wrong)
+    errors = []
+    audio.record_sources(threading.Event(), [], pytest.fail, errors.append)
+    assert errors == ["请选择音频来源窗口"]
+
+
+def test_application_mix(monkeypatch):
+    from src.core.media import audio, wasapi
+
+    ids = []
+
+    def lookup(hwnd, pid):
+        pid._obj.value = 10 if hwnd.value in (1, 2) else 20
+        return 1
+
+    fake = SimpleNamespace(GetWindowThreadProcessId=lookup)
+    load = wasapi.c.WinDLL
+    monkeypatch.setattr(wasapi.c, "WinDLL", lambda lib: fake if lib == "user32" else load(lib))
+
+    class Reader:
+        def __init__(self, stack, mic, pid):
+            ids.append(pid)
+            self.level = pid / 100
+
+        def poll(self):
+            return None
+
+        def block(self):
+            return np.full((BLOCK, 2), self.level, dtype=np.float32)
+
+    monkeypatch.setattr(wasapi, "Reader", Reader)
+    stop = threading.Event()
+    frames = []
+
+    def output(frame):
+        frames.append(frame)
+        stop.set()
+
+    audio.record_sources(stop, [1, 2, 3], output, pytest.fail)
+    assert ids == [10, 20]
+    assert np.allclose(frames[0], 0.3)
+
+
+def test_wasapi_empty_packet():
+    from src.core.media import wasapi
+
+    reader = object.__new__(wasapi.Reader)
+    reader.stream = None
+    reader.size = BLOCK * 4
+    reader.channels = 2
+    reader.data = bytearray()
+
+    def empty(stream, data, count, *args):
+        count._obj.value = 480  # WASAPI 可保留上一包长度，空包不能再次释放。
+        return 0x8890001
+
+    reader.get = empty
+    reader.free = pytest.fail
+    reader.poll()
+    assert not reader.data
+    assert not np.any(reader.block())

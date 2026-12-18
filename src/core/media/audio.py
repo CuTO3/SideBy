@@ -5,13 +5,13 @@ import logging
 import threading
 from collections import deque
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from fractions import Fraction
 
 import av
 import numpy as np
 
-from .runtime import AUDIO_BUFFER_MS, BLOCK, SAMPLE_RATE, SLICE, SPEECH_THRESHOLD, VOICE_RATE, spawn
+from .runtime import AUDIO_BUFFER_MS, SAMPLE_RATE, SLICE, SPEECH_THRESHOLD, VOICE_RATE, spawn
 
 log = logging.getLogger(__name__)
 
@@ -61,40 +61,51 @@ class Voice:
         self.pts += len(mono)
 
 
-def record(stop: threading.Event, mic: bool, output: Callable, fail: Callable, meter=None) -> None:
-    """采集默认麦克风或系统回环，设备失败不切换其他输入。"""
+def record(
+    stop: threading.Event,
+    mic: bool,
+    output: Callable,
+    fail: Callable,
+    meter=None,
+    gain=1.0,
+    window_hwnd=None,
+    ready=None,
+) -> None:
+    """采集默认麦克风、系统声音或指定应用声音。增益可传入实时回调。"""
+    hwnds = [window_hwnd] if window_hwnd is not None else None
+    _record(stop, mic, output, fail, meter, gain, hwnds, ready)
+
+
+def record_sources(stop: threading.Event, hwnds, output: Callable, fail: Callable) -> None:
+    """选中窗口按进程去重，失败时绝不回退到全局声音。"""
+    _record(stop, False, output, fail, None, 1.0, list(hwnds or []), None)
+
+
+def _record(stop, mic, output, fail, meter, gain, hwnds, ready):
     if stop.is_set():
         return
+    from .wasapi import capture
+
     try:
-        with audio_device() as sc:
-            _capture_audio(sc, stop, mic, output, meter)
-    except Exception as e:
+        enc = Voice() if mic else None
+        with closing(capture(stop, mic, hwnds, ready)) as stream:
+            for samples in stream:
+                if stop.is_set():
+                    break
+                level = gain() if callable(gain) else gain
+                scale = min(4.0, max(0.0, float(level)))
+                samples = np.clip(samples * scale, -1.0, 1.0)
+                if meter:
+                    meter(float(np.abs(samples).max()))
+                if mic:
+                    for packet in enc.packets(samples):
+                        output(packet)
+                else:
+                    output(samples)
+    except Exception as exc:
         if not stop.is_set():
             log.exception("音频采集失败")
-            fail(str(e))
-
-
-def _capture_audio(sc, stop, mic, output, meter):
-    dev = (
-        sc.default_microphone()
-        if mic
-        else sc.get_microphone(sc.default_speaker().id, include_loopback=True)
-    )
-    if not mic and not dev.isloopback:
-        raise RuntimeError("未找到系统声音回环设备")
-    enc = Voice() if mic else None
-    with dev.recorder(samplerate=SAMPLE_RATE, blocksize=BLOCK) as src:
-        while not stop.is_set():
-            samples = src.record(BLOCK)
-            if stop.is_set():
-                break
-            if meter:
-                meter(float(abs(samples).max()))
-            if mic:
-                for b in enc.packets(samples):
-                    output(b)
-            else:
-                output(np.repeat(samples, 2, axis=1) if samples.shape[1] == 1 else samples[:, :2])
+            fail(str(exc) or "音频设备初始化失败")
 
 
 class Mixer:
