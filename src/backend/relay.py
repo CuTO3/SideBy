@@ -110,7 +110,11 @@ async def main() -> None:
         return
     hub = Hub(key, args.budget, cfg)
     server = await aio.start_server(
-        hub.accept, args.host, args.port, ssl=ctx, ssl_handshake_timeout=cfg.auth_timeout
+        hub.accept,
+        None if args.host == "*" else args.host,
+        args.port,
+        ssl=ctx,
+        ssl_handshake_timeout=cfg.auth_timeout,
     )
     token_source = (
         "SIDEBY_TOKEN" if "SIDEBY_TOKEN" in os.environ else str(args.data.resolve() / "token.txt")

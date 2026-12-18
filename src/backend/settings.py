@@ -57,7 +57,7 @@ def arguments():
 
     path = parser.parse_known_args([x for x in sys.argv[1:] if x not in ("-h", "--help")])[0].config
     cfg = load(path)
-    parser.add_argument("--host", default=cfg.host)
+    parser.add_argument("--host", default=cfg.host, help="bind address, * for IPv4 and IPv6")
     parser.add_argument("--port", type=int, default=cfg.port)
     parser.add_argument("--data", type=Path, default=Path(cfg.data))
     parser.add_argument(
