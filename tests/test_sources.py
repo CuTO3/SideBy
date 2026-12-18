@@ -87,3 +87,92 @@ def test_own_process(monkeypatch):
     )
     monkeypatch.setattr(capture, "_USER", user)
     assert capture.Sources().list("window") == []
+
+
+def test_multiple_order_and_authority(monkeypatch):
+    rows = [item(index=i) for i in range(1, 6)]
+    monkeypatch.setattr(capture, "_windows", lambda: rows)
+    monkeypatch.setattr(capture, "_screens", lambda: [item("screen", 1)])
+    api = capture.Sources()
+    api.list("window")
+    api.list("screen")
+    assert api.resolve(["window:4", "window:2"]) == [{"window_hwnd": 4}, {"window_hwnd": 2}]
+    for ids in [[], ["window:1"] * 2, ["window:1", "screen:1"], [x.key for x in rows]]:
+        with pytest.raises(ValueError):
+            api.resolve(ids)
+    rows.pop(1)
+    with pytest.raises(ValueError):
+        api.resolve(["window:1", "window:2"])
+
+
+def test_composition_and_interpolation():
+    import numpy as np
+
+    from src.core.media.composite import Smooth, compose
+
+    images = [np.full((90, 160, 4), value, np.uint8) for value in [10, 20, 30, 40]]
+    result = compose(images, 180)
+    assert result.shape == (180, 320, 4)
+    assert result[45::90, 80::160, 0].tolist() == [[10, 20], [30, 40]]
+    assert compose(images[:3], 180)[135, 160, 0] == 30
+    smooth = Smooth()
+    assert smooth.apply(images[0], 0, 60) is images[0]
+    assert smooth.apply(images[1], 1 / 30, 60)[0, 0, 0] == 15
+    assert smooth.apply(images[1], 0.05, 60) is images[1]
+    assert smooth.apply(result, 0.1, 60) is result
+
+
+def test_switch_preserves_paused_state(monkeypatch):
+    import time
+
+    import numpy as np
+    import windows_capture
+
+    from src.core.media import Share
+
+    opened = []
+
+    class Fake:
+        def __init__(self, window_hwnd):
+            self.hwnd = window_hwnd
+
+        def event(self, callback):
+            setattr(self, callback.__name__, callback)
+            return callback
+
+        def start_free_threaded(self):
+            opened.append(self.hwnd)
+            self.on_frame_arrived(
+                SimpleNamespace(frame_buffer=np.full((90, 160, 4), self.hwnd, np.uint8)), self
+            )
+            return self
+
+        def stop(self):
+            self.on_closed()
+
+    def wait():
+        deadline = time.monotonic() + 2
+        while share.preview is None and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert share.preview is not None
+
+    monkeypatch.setattr(windows_capture, "WindowsCapture", Fake)
+    inputs = [{"window_hwnd": i} for i in (1, 2)]
+    packets, errors = [], []
+    share = Share(inputs, 180, 60, 700, False, packets.append, errors.append)
+    share.encoding = False
+    share.start()
+    try:
+        wait()
+        share.switch(inputs, False)
+        share.switch(inputs[1], False)
+        wait()
+        assert share.preview.shape == (90, 160, 3)
+        assert opened == [1, 2, 2]
+        assert not share.encoding and not packets
+        with pytest.raises(ValueError):
+            share.switch(inputs, [3])
+    finally:
+        share.stop.set()
+        share.thread.join(3)
+    assert not errors

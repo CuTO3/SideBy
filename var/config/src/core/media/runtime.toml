@@ -1,5 +1,6 @@
 # 仅调节本机性能，协议采样率、声道和分包格式保持固定。
 encoder_threads = 6
+max_fps = 120
 preview_fps = 30
 capture_timeout = 8
 cluster_ms = 45

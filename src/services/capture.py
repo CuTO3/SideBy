@@ -1,5 +1,7 @@
 """Windows 来源选择器。只在线程池中调用，不依赖 GUI 对象。"""
 
+from __future__ import annotations
+
 import base64
 import ctypes as c
 import logging
@@ -196,13 +198,25 @@ class Sources:
             rows.append([item.key, item.title, data])
         return rows
 
-    def resolve(self, source_id: str) -> dict[str, int]:
-        """复核窗口进程、线程和窗口类或显示器标识，允许同一窗口更新标题。"""
+    def resolve(self, source_id: str | list[str]) -> dict[str, int] | list[dict[str, int]]:
+        """同一快照复核全部来源。禁止混入屏幕、重复窗口或已被复用的句柄。"""
+        keys = source_id if isinstance(source_id, list) else [source_id]
+        if (
+            not 1 <= len(keys) <= 4
+            or not all(isinstance(k, str) for k in keys)
+            or len(set(keys)) != len(keys)
+        ):
+            raise ValueError("请选择 1 至 4 个不同窗口或一个屏幕")
         with self._lock:
-            selected = self._items.get(source_id)
-        if selected:
-            for item in _enumerate(selected.kind):
-                if item.key == source_id and item.identity == selected.identity:
-                    key = "window_hwnd" if item.kind == "window" else "monitor_index"
-                    return {key: item.index}
-        raise ValueError("画面来源已变更或关闭，请重新选择")
+            selected = [self._items.get(k) for k in keys]
+        if any(x is None for x in selected):
+            raise ValueError("画面来源已变更或关闭，请重新选择")
+        kind = selected[0].kind
+        if len(keys) > 1 and any(x.kind != "window" for x in selected):
+            raise ValueError("多选只支持应用窗口")
+        current = {x.key: x for x in _enumerate(kind)}
+        if any(x.key not in current or x.identity != current[x.key].identity for x in selected):
+            raise ValueError("画面来源已变更或关闭，请重新选择")
+        key = "window_hwnd" if kind == "window" else "monitor_index"
+        result = [{key: x.index} for x in selected]
+        return result[0] if len(result) == 1 else result

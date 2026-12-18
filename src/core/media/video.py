@@ -5,6 +5,7 @@ import queue
 from collections import deque
 from collections.abc import Callable
 from fractions import Fraction
+from math import ceil
 
 import av
 import numpy as np
@@ -21,6 +22,7 @@ from .runtime import (
 )
 
 log = logging.getLogger(__name__)
+WEBM_TIME_BASE = Fraction(1, 1000)
 
 
 class Mux:
@@ -37,6 +39,8 @@ class Mux:
         )
         v = self.v = self.container.add_stream("libvpx", rate=fps)
         v.codec_context.width, v.codec_context.height, v.codec_context.pix_fmt = w, h, "yuv420p"
+        # 直接使用 WebM 毫秒时基，避免高帧率下跳过一个时隙就被 MSE 判为断流。
+        v.codec_context.time_base = WEBM_TIME_BASE
         v.codec_context.bit_rate = kbps * 1000
         v.codec_context.thread_count = ENCODER_THREADS
         v.codec_context.gop_size = fps * 2
@@ -45,6 +49,8 @@ class Mux:
             self.a = self.container.add_stream("libopus", rate=SAMPLE_RATE)
             self.a.codec_context.layout = "stereo"
             self.a.codec_context.bit_rate = SYSTEM_RATE
+        self.audio_delay_ms = 0
+        self.last_ms = None
         self.samples = 0
         self.fps = fps
 
@@ -58,26 +64,46 @@ class Mux:
             self.buf.clear()
             self.first = False
 
-    def frame(self, f: av.VideoFrame, index: int, samples: deque) -> None:
+    def frame(self, f: av.VideoFrame, index: float, samples: deque) -> None:
         if self.sound:
             while self.samples < round((index + 1) * SAMPLE_RATE / self.fps):
                 pcm = samples.popleft() if samples else np.zeros((BLOCK, 2), np.float32)
                 for pkt in self.a.encode(audio_frame(pcm, self.samples)):
+                    if self.samples == 0 and pkt.pts is not None and pkt.pts < 0:
+                        self.audio_delay_ms = ceil(-pkt.pts * pkt.time_base / WEBM_TIME_BASE)
                     self.container.mux(pkt)
                 self.samples += BLOCK
         f = f.reformat(self.v.codec_context.width, self.v.codec_context.height, format="yuv420p")
-        f.pts = index
-        f.time_base = Fraction(1, self.fps)
+        timestamp = round(index * 1000 / self.fps)
+        if self.last_ms is not None:
+            # 分摊调度抖动。严重超时则从关键帧恢复，避免播放器等待下一个 GOP。
+            if timestamp - self.last_ms > 100:
+                f.pict_type = av.video.frame.PictureType.I
+            else:
+                timestamp = min(timestamp, self.last_ms + int(1500 / self.fps))
+        self.last_ms = f.pts = timestamp
+        f.time_base = WEBM_TIME_BASE
         for pkt in self.v.encode(f):
-            self.container.mux(pkt)
+            self._video_packet(pkt)
         self.flush()
+
+    def _video_packet(self, pkt: av.Packet) -> None:
+        # WebM 封装器在音视频交织完成后才给 Opus 时间戳加上预跳过时长。
+        # 只提前视频的交织顺序，保留显示时间，防止同一簇内时间倒退而被 MSE 拒收。
+        if self.audio_delay_ms and pkt.pts is not None and pkt.dts is not None:
+            scale = pkt.time_base / WEBM_TIME_BASE
+            pkt.pts = round(pkt.pts * scale)
+            pkt.dts = round(pkt.dts * scale) - self.audio_delay_ms
+            pkt.duration = round(pkt.duration * scale)
+            pkt.time_base = WEBM_TIME_BASE
+        self.container.mux(pkt)
 
     def close(self):
         if self.sound:
             for pkt in self.a.encode(None):
                 self.container.mux(pkt)
         for pkt in self.v.encode(None):
-            self.container.mux(pkt)
+            self._video_packet(pkt)
         self.container.close()
         self.flush()
 

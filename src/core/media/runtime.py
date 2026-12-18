@@ -25,6 +25,7 @@ def option[T: (int, float)](key: str, default: T, low: T, high: T) -> T:
 
 
 ENCODER_THREADS = option("encoder_threads", 6, 1, 32)
+MAX_FPS = option("max_fps", 120, 15, 120)
 PREVIEW_FPS = option("preview_fps", 30, 5, 60)
 CAPTURE_TIMEOUT = option("capture_timeout", 8, 2, 60)
 CLUSTER_MS = option("cluster_ms", 45, 10, 200)
