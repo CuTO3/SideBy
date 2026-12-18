@@ -34,7 +34,19 @@ def compose(images: list[np.ndarray], height: int, layout) -> np.ndarray:
         dx, ex = (round((v - left) * w / (right - left)) for v in (x0, x1))
         dy, ey = (round((v - top) * h / (bottom - top)) for v in (y0, y1))
         if ex > dx and ey > dy and crop.size:
-            canvas[dy:ey, dx:ex] = cv2.resize(crop, (ex - dx, ey - dy))
+            dst = canvas[dy:ey, dx:ex]
+            layer = cv2.resize(crop, (ex - dx, ey - dy), interpolation=cv2.INTER_AREA)
+            # WGC 的 BGRA 已预乘透明度。透明歌词、圆角等应透出已授权的下层窗口。
+            if index == layers[0][0]:
+                dst[:] = layer
+                continue
+            alpha = cv2.extractChannel(layer, 3)
+            if cv2.countNonZero(cv2.bitwise_not(alpha)) == 0:
+                dst[:] = layer
+            else:
+                inv = cv2.bitwise_not(alpha)
+                cv2.multiply(dst, cv2.merge((inv,) * 4), dst=dst, scale=1 / 255)
+                cv2.add(dst, layer, dst=dst)
     return canvas
 
 

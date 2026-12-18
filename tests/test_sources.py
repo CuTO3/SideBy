@@ -111,6 +111,8 @@ def test_composition_and_interpolation():
     from src.core.media.composite import Smooth, compose
 
     images = [np.full((90, 160, 4), value, np.uint8) for value in [10, 20, 30, 40]]
+    for image in images:
+        image[:, :, 3] = 255
     layout = ((-320, 0, 0, 180), ((0, (-340, 0, -180, 90)), (1, (-220, 40, -60, 130))))
     result = compose(images[:2], 180, layout)
     assert result.shape == (180, 320, 4)
@@ -118,6 +120,11 @@ def test_composition_and_interpolation():
     assert result[50, 120, 0] == 20
     assert result[150, 120, 0] == 0
     assert not compose(images[:1], 180, (layout[0], ())).any()
+    images[1][:] = [0, 0, 0, 0]
+    assert compose(images, 180, layout)[50, 120, 0] == 10
+    images[1][:] = [0, 0, 120, 128]
+    assert compose(images, 180, layout)[50, 120, :3].tolist() == [5, 5, 125]
+    images[1][:] = [20, 20, 20, 255]
     smooth = Smooth()
     assert smooth.apply(images[0], 0, 60) is images[0]
     assert smooth.apply(images[1], 1 / 30, 60)[0, 0, 0] == 15
@@ -136,7 +143,7 @@ def test_switch_preserves_paused_state(monkeypatch):
     opened = []
 
     class Fake:
-        def __init__(self, window_hwnd):
+        def __init__(self, window_hwnd, draw_border):
             self.hwnd = window_hwnd
 
         def event(self, callback):

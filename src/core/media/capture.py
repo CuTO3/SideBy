@@ -11,7 +11,7 @@ import cv2
 
 from . import audio, desktop
 from .composite import Smooth, compose, fit
-from .runtime import CAPTURE_TIMEOUT, MAX_FPS, PREVIEW_FPS, spawn
+from .runtime import CAPTURE_TIMEOUT, MAX_FPS, PREVIEW_FPS, PREVIEW_HEIGHT, spawn
 from .video import AudioMux, Mux
 
 log = logging.getLogger(__name__)
@@ -119,8 +119,8 @@ class Share:
                 self._fail(reason)
                 self.stop.set()
 
-        def open_input(index, source):
-            cap = WindowsCapture(**source)
+        def open_input(index, source, border=False):
+            cap = WindowsCapture(draw_border=border, **source)
             last = 0.0
 
             @cap.event
@@ -142,7 +142,13 @@ class Share:
             def on_closed():
                 fail("共享窗口已关闭，请重新选择来源")
 
-            return cap.start_free_threaded()
+            try:
+                return cap.start_free_threaded()
+            except Exception:
+                if border is None:
+                    raise
+                log.warning("无边框采集不可用，保留系统默认边框", exc_info=True)
+                return open_input(index, source, None)
 
         def send(packet):
             if active() and self.encoding:
@@ -206,6 +212,9 @@ class Share:
                     self.stop.wait(0.01)
                     continue
                 height, fps = self.mode
+                preview_only = not self.encoding
+                if preview_only:
+                    height = PREVIEW_HEIGHT
                 fps = min(MAX_FPS, max(1, fps))
                 if (
                     layout != last_layout
@@ -230,7 +239,7 @@ class Share:
                     if active():
                         self.preview = preview
                     last_preview = now
-                if not self.encoding:
+                if preview_only or not self.encoding:
                     if mux:
                         mux.close()
                         mux = None

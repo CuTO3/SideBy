@@ -111,7 +111,7 @@ def test_share_synthetic(monkeypatch):
 
     class Capture:
         def __init__(self, **kwargs):
-            assert kwargs == {"window_hwnd": 7}
+            assert kwargs == {"window_hwnd": 7, "draw_border": False}
 
         def event(self, handler):
             setattr(self, handler.__name__, handler)
