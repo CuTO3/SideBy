@@ -223,3 +223,31 @@ body.inRoom.compact:not(.cinema):not(.floating) #desk{grid-template-columns:68px
 #metrics.idle #idleMsg{display:block}
 #metrics.idle div:nth-child(3),#metrics.idle div:nth-child(4),#metrics.idle #trend{display:none}
 #metrics div:nth-child(2){border:none}
+/* 房间观看与本机设置分开 */
+.online #watch,.online #pick,.online #nowViewing,.compact .level,.viewingPeer .settings,
+.viewingPeer article>.strip:first-child,.viewingPeer #stats,.online #cTab,
+body:not(.viewingPeer) #watchMic,body:not(.viewingPeer) #watchShare{display:none!important}
+body.inRoom.viewingPeer:not(.cinema):not(.floating) #desk{grid-template-columns:184px minmax(0,1fr)}
+body.inRoom.viewingPeer.compact:not(.cinema):not(.floating) #desk{grid-template-columns:68px minmax(0,1fr)}
+.viewingPeer:not(.cinema):not(.floating) #stage{margin-top:14px}
+#remoteMini{margin-left:auto}
+#metrics:not(.idle){grid-template-columns:1fr 1fr 1fr 1.1fr minmax(126px,1.4fr);padding:6px 10px}
+#metrics:not(.idle) #trend{display:block;height:54px;width:100%}
+#metrics:not(.idle) div{min-width:0;padding:0 5px}
+.level{color:#acb9d4;font-size:11px;margin:0 8px 3px}
+.mediaLevel input::-webkit-slider-runnable-track{background:linear-gradient(90deg,#52dac3 var(--level),#414960 var(--level))}
+.settings .gain{display:flex;align-items:center;font-size:12px;gap:6px}
+.gain input{min-width:0;flex:1;padding:0;height:18px;accent-color:#808aff}
+.gain output{width:36px}
+.settings .toggle{margin:5px 0}
+.settings h2{margin:10px 0 6px;padding-top:9px}
+#sources button.chosen{border:2px solid #68e2ca;background:#253952;color:#92ffdd}
+#audioSources{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}
+#audioSources label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#audioSources input{margin-right:6px}
+.pickFooter{margin-top:12px}
+#pickHint{margin:0}
+#picker{overflow:auto}
+#picker #sources{max-height:42vh}
+#player::-webkit-media-controls{display:none!important}
+@media(max-width:1050px){.inRoom #metrics:not(.idle){grid-template-columns:repeat(4,1fr) 102px;padding:5px}.inRoom #metrics:not(.idle) div{padding:0 2px}.inRoom #metrics b{font-size:11px}}

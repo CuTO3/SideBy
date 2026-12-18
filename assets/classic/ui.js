@@ -41,7 +41,7 @@ async function control([op,a,b,c,title,...rest]){
  if(op==='back')return back()
  if(op==='error')return msg(a)
  if(op==='disconnect'){location.reload();return}
- if(op==='left'){$('people').replaceChildren();waiting='';show('lobby');directory();$('number').value='';msg('');return}
+ if(op==='left'){document.body.classList.remove('viewingPeer');$('people').replaceChildren();waiting='';show('lobby');directory();$('number').value='';msg('');return}
  if(op==='room'){
  if(lost){restore();return}
  $('mic').disabled=false;audioBus();$('room').title=title||'';user=b;$('room').textContent=a;$('who').textContent=user;$('password').value='';show('desk');msg('')
@@ -54,16 +54,18 @@ async function control([op,a,b,c,title,...rest]){
  const liveNames=names.filter(n=>n!==user&&a[n])
  $('pick').replaceChildren(...liveNames.map(n=>new Option(n,n)))
  if(liveNames.includes(old))$('pick').value=old
- if(waiting&&liveNames.includes(waiting)){watching=true;$('watch').classList.add('stopBtn');watchTarget=waiting;waiting='';$('pick').value=watchTarget;$('pick').disabled=true;$('watch').textContent=remoteID?'停止观看':'停止回放';syncVideo()}
+ if(waiting&&liveNames.includes(waiting)){watching=true;applyMediaVolume();$('watch').classList.add('stopBtn');watchTarget=waiting;waiting='';$('pick').value=watchTarget;$('pick').disabled=true;$('watch').textContent=remoteID?'停止观看':'停止回放';syncVideo()}
+ if(waiting&&!names.includes(waiting)){leave();tab(true)}
  if(!liveNames.length)$('pick').add(new Option(remoteID?'暂无其他共享':'未开始测试',''))
  }
- if(op==='ended'){let prev=watchTarget;leave();if(remoteID){waiting='';tab(true);msg('对方已停止共享，已返回我的画面')}else{tab(true);msg('本机测试已结束')}}
+ if(op==='ended'){let prev=watchTarget;leave();if(remoteID&&prev){waitForPeer(prev)}else{tab(true);msg('本机测试已结束')}}
  if(op==='refresh'){viewers=Math.max(1,viewers);if(remoteID)setTimeout(()=>{if(stream&&viewers&&!lost){const [h,f]=resolveMode();if(h!==mode[0]||f!==mode[1])changeQuality();else record()}},90);else record()}
 }
 
 let offline=false,kind='window',chosen,feed,seq=0,listSeq=0,items=[],timer
 const pv=$('preview')
 function tab(local){
+ document.body.classList.toggle('viewingPeer',!!remoteID&&!local);window.refreshControls?.()
  $('watch').classList.toggle('stopBtn',!!remoteID&&watching)
  $('local').hidden=$('localBar').hidden=!local
  $('remote').hidden=$('remoteBar').hidden=local
@@ -73,16 +75,16 @@ on('mine',()=>tab(true));on('other',()=>tab(false))
 function state(){
  queueMicrotask(()=>window.updateTools?.())
  const busy=!!stream
- for(let id of ['choose','sound'])$(id).disabled=busy||(offline&&id==='mic')
+ $('choose').disabled=busy&&!window.nativeReady?.()
  $('start').disabled=!feed||lost&&!busy;$('start').className=busy?'danger':'primary'
  $('start').textContent=remoteID?(busy?'停止共享':'开始共享'):(busy?'停止测试':'开始测试')
- $('status').textContent=busy?(remoteID?'● 正在共享':'● 本机测试中'):feed?'● 仅自己可见':'未采集'
+ $('status').textContent=busy?(remoteID?'● 正在共享':'● 本机测试中'):feed?'● 仅自己可见':''
  $('status').classList.toggle('live',busy)
  $('share').hidden=!busy;$('endPreview').disabled=!feed||busy;$('full').disabled=!feed
  $('blank').hidden=!!feed;pv.hidden=!feed
  $('selected').textContent=chosen?.[1]||'选择窗口或屏幕'
  $('selected').title=chosen?.[1]||''
- $('note').textContent=chosen?.[0].startsWith('window:')?'仅采集所选窗口。系统声音包含所有应用，回放默认静音。':'整个屏幕会包含通知。系统声音包含所有应用的声音。'
+ $('note').textContent=String(chosen?.[0]).startsWith('window:')?'只采集所选窗口。可单独勾选应用声音。':'整个屏幕会包含通知。系统声音包含所有应用的声音。'
 }
 function discard(){
  nativeStop()
@@ -109,13 +111,13 @@ async function capture(item){
  const [h,f]=mode
  $('status').textContent='正在获取画面…'
  try{
- const s=src==="demo"?demoStream(h,f):await nativePreview(src,h,f,mode[2],$('sound').checked)
+ const s=src==="demo"?demoStream(h,f):await nativePreview(src,h,f,mode[2],audioSelection(src))
  if(seq!==id){s.getTracks().forEach(t=>t.stop());return}
  feed=s;chosen=item
  const vt=s.getVideoTracks()[0]
  vt.onended=()=>{if(feed===s){stop();msg('画面来源已关闭，采集已停止')}}
  if(src==='demo'&&$('sound').checked&&!s.getAudioTracks().length){$('sound').checked=false;msg('系统声音不可用，当前仅预览画面')}
- pv.srcObject=new MediaStream([vt]);state();tab(true);await pv.play()
+ pv.srcObject=new MediaStream([vt]);state();if(!isViewer())tab(true);pv.play().catch(()=>{})
  }catch(e){if(seq===id){stop();msg('无法采集，请还原窗口或重新选择来源。'+error(e))}}
 }
 function render(){
@@ -123,15 +125,16 @@ function render(){
  const cards=items.filter(x=>x[1].toLowerCase().includes(text)).map(([id,n,url])=>{
  const b=document.createElement('button'),img=document.createElement(url?'img':'span')
  if(url)img.src=url;else {img.className='placeholder';img.textContent=n.slice(0,1)}
- b.dataset.source=id;b.append(img,document.createTextNode(n));b.title=n;b.onclick=()=>{
- $('picker').close();$('sound').checked=id.startsWith('screen:');capture([id,n])
+ b.classList.toggle('chosen',selection.has(id));b.dataset.source=id;b.append(img,document.createTextNode(n));b.title=n;b.onclick=()=>{
+ toggleSource(id,n,b)
  }
  return b})
  $('sources').replaceChildren(...cards)
  if(!cards.length)$('sources').textContent='没有匹配的来源，请打开或还原窗口后刷新。'
 }
 async function openPicker(t){
- if(stream)return
+ if(stream&&!nativeFeed)return
+ selection.clear();audioKeys.clear();pickerState(t)
  if(!$('picker').open)$('picker').showModal()
  kind=t;const id=++listSeq
  $('apps').classList.toggle('active',t==='window');$('monitors').classList.toggle('active',t==='screen')
@@ -140,7 +143,13 @@ async function openPicker(t){
  try{
  const quick=await call('sources',t,false)
  if(id!==listSeq)return
- items=quick;render()
+ items=quick
+ const active=new Set([chosen?.[0]].flat())
+ for(const [key,name] of items)if(active.has(key)){
+   selection.set(key,name)
+   if(sharedAudio.includes(key)&&$('sound').checked)audioKeys.add(key)
+ }
+ pickerState(t);render()
  const found=await call('sources',t,true)
  if(id!==listSeq)return
  const map=new Map(found.map(([id,n,url])=>[id,url]))
@@ -160,7 +169,7 @@ for(let k of ['monitors','displays'])on(k,()=>openPicker('screen'))
 for(let k of ['refresh','choose'])on(k,()=>openPicker(kind))
 on('close',()=>$('picker').close())
 for(let id of ['quality','fps','rate'])$(id).onchange=changeQuality
-for(let k of ['sound'])$(k).onchange=()=>{if(chosen&&!stream)capture(chosen)}
+$('sound').onchange=()=>changeSound()
 on('start',async()=>{
  if(stream)return finishTest()
  if(!feed||offline||lost)return
@@ -197,6 +206,10 @@ function record(){
  m.start(80)
 }
 function clear(){
+ clearTimeout(syncTimer);syncTimer=null
+ if(sb)sb.onupdateend=sb.onerror=null
+ if(mse)mse.onsourceopen=null
+ bufferTime=0;lastSeek=-Infinity
  q=[];sb=null;mse=null;primed=false;player.playbackRate=1;player.pause();player.removeAttribute('src');player.load()
  if(url)URL.revokeObjectURL(url);url=null
 }
@@ -213,35 +226,46 @@ on('watch',async()=>{
  catch(e){leave();throw e}
 })
 let primed=false,withAudio=false,lastSeek=0,bufferTime=0
+let syncTimer=null,lastSync=-Infinity
 function pace(){
  if(!sb||sb.updating||!sb.buffered.length)return
- const end=sb.buffered.end(sb.buffered.length-1),goal=Number($('buffer').value)
- bufferTime=end-player.currentTime
+ const ranges=sb.buffered,last=ranges.length-1,start=ranges.start(last),end=ranges.end(last)
+ const goal=Number($('buffer').value),now=performance.now()
+ bufferTime=Math.max(0,end-player.currentTime)
  if(!primed){
- if(bufferTime>=goal){primed=true;player.play().catch(()=>{})}
- return
+   if(end-start<goal)return
+   if(bufferTime>goal+.12||start>player.currentTime+.03)player.currentTime=Math.max(start,end-goal)
+   primed=true
+   const active=mse
+   player.play().catch(e=>{if(active===mse&&e.name!=='AbortError')msg('无法自动播放，请点击播放')})
+   return
  }
- if(player.paused)return
- if(bufferTime>goal+2.5&&performance.now()-lastSeek>5000){player.currentTime=end-goal;lastSeek=performance.now();return}
- const speed=bufferTime>goal+.36?1.045:bufferTime<goal*.55?.965:1
+ if(player.paused||player.seeking)return
+ // 跨过分段断点，积压明显时直接追到直播边缘。小幅波动仅轻微调速。
+ if((start>player.currentTime+.05||bufferTime>goal+.65)&&now-lastSeek>1200){
+   player.currentTime=Math.max(start,end-goal)
+   lastSeek=now
+   return
+ }
+ const speed=bufferTime>goal+.15?1.06:bufferTime<goal*.48?.975:1
  if(player.playbackRate!==speed)player.playbackRate=speed
 }
 function pump(){
- pace()
- if(!sb||sb.updating||!q.length)return
+ if(!sb||sb.updating||mse?.readyState!=='open')return
  try{
- if(sb.buffered.length){
- let end=sb.buffered.end(sb.buffered.length-1)
- 
- if(player.currentTime-sb.buffered.start(0)>20){sb.remove(0,player.currentTime-6);return}
- }
- const packet=q.shift()
- if(packet.reset&&sb.buffered.length){
- const end=sb.buffered.end(sb.buffered.length-1)
- sb.abort();sb.timestampOffset=end
- }
- sb.appendBuffer(packet.bytes)
- }catch(e){syncVideo()}
+   pace()
+   if(!q.length)return
+   if(sb.buffered.length&&player.currentTime-sb.buffered.start(0)>20){
+     sb.remove(0,player.currentTime-6)
+     return
+   }
+   const packet=q.shift()
+   if(packet.reset){
+     const end=sb.buffered.length?sb.buffered.end(sb.buffered.length-1):0
+     sb.abort();sb.timestampOffset=end
+   }
+   sb.appendBuffer(packet.bytes)
+ }catch(e){syncVideo(e.name)}
 }
 live.listen((k,d)=>{
  if(k==='audio')return voicePacket(d)
@@ -256,11 +280,11 @@ live.listen((k,d)=>{
  m.onsourceopen=()=>{
  if(m!==mse||sb)return
  sb=m.addSourceBuffer('video/webm; codecs="vp8'+(d[1]?',opus':'')+'"')
- sb.onupdateend=pump;sb.onerror=()=>{if(m===mse){syncVideo()}}
+ sb.onupdateend=pump;sb.onerror=()=>{if(m===mse)syncVideo(player.error?.message||'append')}
  pump()
  }
  }
- if(q.length>60){syncVideo();return}
+ if(q.length>60){syncVideo('queue');return}
  q.push({bytes:d.slice(2),reset});pump()
  }
 })
@@ -319,17 +343,17 @@ function refreshMembers(members,mics){
  nick.textContent=name+(self&&name!=='我'?' · 我':'');state.textContent=label
  meta.append(nick,state);btn.append(avatar,meta)
  btn.onclick=async()=>{
- if(self){if(watching)leave();waiting='';tab(true);return}
- if(!live)return msg(name+' 暂未共享画面')
+ if(self){if(watching||waiting)leave();waiting='';tab(true);return}
+ if(!live){waitForPeer(name);return}
  if(watching&&watchTarget===name){tab(false);return}
  if(lost)return msg('正在重新连接')
- waiting='';watchTarget=name;watching=true;clear()
+ waiting='';watchTarget=name;watching=true;clear();applyMediaVolume()
  $('pick').value=name;$('pick').disabled=true;$('watch').textContent='停止观看'
  player.hidden=true;$('empty').hidden=false;$('empty').textContent='正在加载 '+name+' 的画面…'
  tab(false);await send('watch',name)
  }
  const wrap=document.createElement('div');wrap.className='memberRow';wrap.append(btn)
- if(!self&&remoteID)wrap.append(volumeControl(name))
+ if(!self&&remoteID)wrap.append(volumeControl(name),mediaControl(name))
  box.append(wrap)
  }
  box.scrollTop=scroll;markView()
@@ -366,10 +390,20 @@ setInterval(()=>{
  adaptive=Math.min(mode[2],Math.round(adaptive*1.22));updateBudget()
  }
 },15000)
-function syncVideo(){
- if(!watching||lost||window.hold)return
+function syncVideo(reason){
+ if(!watching||lost||(!remoteID&&window.hold))return
  clear();player.hidden=true;$('empty').hidden=false;$('empty').textContent='正在重新同步…'
- send('watch',watchTarget)
+ const target=watchTarget
+ const resubscribe=()=>{
+   syncTimer=null
+   if(!watching||lost||(!remoteID&&window.hold)||target!==watchTarget||mse)return
+   lastSync=performance.now()
+   send('watch',target)
+ }
+ if(reason){
+   console.warn('MSE',reason)
+   syncTimer=setTimeout(resubscribe,Math.max(0,lastSync+1800-performance.now()))
+ }else resubscribe()
 }
 function net(op,a){
  if(op==='rooms')renderRooms(a)
@@ -404,8 +438,8 @@ function resolveMode(){
  const ceiling=manual||Math.min(26000,Math.max(600,Math.round(7600*(h/1080)**1.4*(f/60)**.68)))
  const rate=Math.min(ceiling,limit||Infinity,adaptive)
  let size=h,fps=f
- const smooth=h===1080&&f===60,detail=h===1080&&f===30
- if(!manual){
+ const smooth=h===540&&f===120,detail=h===1080&&f===30
+ if(!manual&&rate<ceiling){
  const sizes=[2160,1440,1080,900,720,540,480,360].filter(x=>x<=h)
  const frames=[120,90,60,50,45,30,24,15].filter(x=>x<=f)
  const cost=(x,y)=>3000*(x/1080)**1.65*(y/30)**.8
@@ -444,7 +478,7 @@ async function changeQuality(){
  mode=[h,f,rate];if(stream)record();return
  }
  try{
- if(nativeFeed)await call('quality',h,f);else await feed.getVideoTracks()[0].applyConstraints({height:{max:h,ideal:h},width:{max:Math.round(h*16/9),ideal:Math.round(h*16/9)},frameRate:{ideal:f,max:f}})
+ if(nativeFeed){mode=[h,f,rate];if(stream&&viewers&&!window.hold)record();else await call('quality',h,f);return}else await feed.getVideoTracks()[0].applyConstraints({height:{max:h,ideal:h},width:{max:Math.round(h*16/9),ideal:Math.round(h*16/9)},frameRate:{ideal:f,max:f}})
  mode=[h,f,rate]
  if(stream)record()
  }catch{msg('来源不支持此画质，请重新选择画面')}
@@ -458,7 +492,7 @@ function setVoiceGain(name){
 }
 function volumeControl(name){
  const row=document.createElement('div'),slider=document.createElement('input'),readout=document.createElement('output')
- row.className='level';slider.type='range';slider.min=0;slider.max=200;slider.step=5
+ row.className='level';row.append('麦');slider.type='range';slider.min=0;slider.max=200;slider.step=5
  slider.value=volumes.get(name)??100
  slider.setAttribute('aria-label',name+' 的语音音量')
  function show(){
@@ -486,13 +520,13 @@ setInterval(()=>{
 },150)
 function micOff(signal=true){
  micEpoch++;micStream=null;call('mic',false)
- $('mic').checked=false;$('micLabel').textContent='麦克风'
+ $('mic').checked=false;refreshControls();$('micLabel').textContent='麦克风'
  if(signal&&!lost)send('mic','off')
 }
 function closeAudio(){
  micOff(false)
  for(const s of speakers.values())if(s.dec.state!=='closed')s.dec.close()
- volumes.clear();talking.clear();speakers.clear();voiceCtx?.close();voiceCtx=null
+ muted=false;$('mute').textContent='静音他人';mediaVolumes.clear();volumes.clear();talking.clear();speakers.clear();voiceCtx?.close();voiceCtx=null
 }
 $('mic').onchange=async()=>{
  if(!$('mic').checked)return micOff()
@@ -500,7 +534,7 @@ $('mic').onchange=async()=>{
  try{
    await call('mic',true)
    if(id!==micEpoch)return
-   micStream=true;$('micLabel').textContent='麦克风已开启';send('mic','on')
+   micStream=true;refreshControls();$('micLabel').textContent='麦克风已开启';send('mic','on')
  }catch(e){if(id===micEpoch){micOff();msg('开麦失败 · '+error(e))}}
 }
 function voicePacket(d){
@@ -528,7 +562,7 @@ function voicePacket(d){
  }
  state.dec.decode(new EncodedAudioChunk({type:'key',timestamp:state.ts+=40000,data:d.subarray(n+3)}))
 }
-on('mute',()=>{muted=!muted;for(const n of speakers.keys())setVoiceGain(n);$('mute').textContent=muted?'恢复语音':'静音他人';if(!muted)audioBus()})
+on('mute',()=>{muted=!muted;applyMediaVolume();for(const n of speakers.keys())setVoiceGain(n);$('mute').textContent=muted?'取消静音':'静音他人';if(!muted)audioBus()})
 
 let fullscreen=false
 function toggleFull(){
@@ -662,6 +696,8 @@ function metricTick(now,dt,inFps,output,rate){
  const use=(el,value,hint)=>{el.textContent=value;el.title=hint}
  use(bpsEl,stream&&rec?rate.toFixed(2)+' Mbps':'—','本机过去一秒实际生成的音视频数据量')
  let fps=null,delay=null,label=''
+ if(isViewer()){viewerStats(playing,output,received,dt);return}
+ setMetricLabels(['采集帧率','预计帧率','预计延迟'])
  const idle=remoteID&&stream&&!viewers&&!watching&&!lost
  $('metrics').classList.toggle('idle',!!idle)
  $('idleMsg').textContent=window.hold?'编码已手动暂停':'暂无观众 · 有人观看后自动开始编码'
@@ -692,4 +728,3 @@ function metricTick(now,dt,inFps,output,rate){
  use(fpsEl,fps===null?'—':(map.size||!remoteID||!stream?'':'≈ ')+fps+' fps',label||'开始测试或有观众观看后显示')
  use(delayEl,delay===null?'—':'≈ '+delay+' ms',delay===null?'等待数据':label+'。延迟按封包、帧间隔、缓冲和网络往返时间估计，无回传时假定双方网络相似、缓冲 450 ms。')
 }
-

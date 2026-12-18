@@ -134,8 +134,8 @@ class Overlay(Canvas):
     def __init__(self, parent):
         super().__init__()
         self.overlay = True
-        self.setParent(
-            parent,
+        self.host = parent
+        self.setWindowFlags(
             Qt.Tool
             | Qt.FramelessWindowHint
             | Qt.WindowStaysOnTopHint
@@ -150,9 +150,20 @@ class Overlay(Canvas):
     def enable(self, enabled: bool):
         self.notes.clear()
         if enabled:
-            rect = self.parentWidget().screen().geometry()
+            rect = self.host.screen().geometry()
             self.setGeometry(rect.x(), rect.y(), rect.width(), 200)
         self.setVisible(enabled)
+        if enabled:
+            self.pin()
+
+    def pin(self):
+        """保持独立无焦点弹幕窗在无边框游戏之上。"""
+        import ctypes
+
+        if self.isVisible() and hasattr(ctypes, "windll"):
+            hwnd = ctypes.c_void_p(int(self.winId()))
+            ctypes.windll.user32.SetWindowPos(hwnd, ctypes.c_void_p(-1), 0, 0, 0, 0, 0x13)
+            ctypes.windll.user32.SetWindowDisplayAffinity(hwnd, 0x11)
 
 
 def avatar(btn: QPushButton, name: str, live: bool):

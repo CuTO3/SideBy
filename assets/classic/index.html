@@ -191,7 +191,7 @@
   <path d="M16 3.128a4 4 0 0 1 0 7.744" />
   <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
   <circle cx="9" cy="7" r="4" />
-</svg> 编码回放</button></div><div class="grow"></div><small id="clock"></small><small id="status">未采集</small></div>
+</svg> 编码回放</button></div><div class="grow"></div><small id="clock"></small><small id="status"></small></div>
 <div id="stage"><div id="floatbar"><span>Sideby 比邻</span><button id="restore" title="返回主窗口"><svg
   class="lucide lucide-maximize-2"
   xmlns="http://www.w3.org/2000/svg"
@@ -273,7 +273,7 @@
 >
   <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
 </svg> 试播雪山动态样片</button></div></div><video id="preview"/ autoplay muted playsinline hidden></video></div>
-<div id="remote" hidden><small id="empty">先选择画面并开始本机测试</small><video id="player" playsinline muted controls controlslist="nofullscreen nodownload noremoteplayback" disablepictureinpicture hidden></video></div></div>
+<div id="remote" hidden><small id="empty">先选择画面并开始本机测试</small><video id="player" playsinline muted disablepictureinpicture hidden></video></div></div>
 <div class="row strip" id="localBar"><span class="grow" id="dimensions">本机预览静音</span><button id="mini" title="置顶小窗 · M"><svg
   class="lucide lucide-picture-in-picture-2"
   xmlns="http://www.w3.org/2000/svg"
@@ -319,7 +319,7 @@
   <path d="M3 16v3a2 2 0 0 0 2 2h3" />
   <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
 </svg></button></div>
-<div class="row strip" hidden id="remoteBar"><select id="pick" class="grow"></select><button class="primary" id="watch">观看</button><select id="buffer" title="观看缓冲"><option value=".2">低延迟</option><option selected value=".45">均衡</option><option value=".85">抗抖动</option></select><small id="stats"></small><button id="remoteMini" title="置顶小窗 · M"><svg
+<div class="row strip" hidden id="remoteBar"><button id="watchMic">开麦</button><button id="watchShare">共享画面</button><select id="pick" class="grow"></select><button class="primary" id="watch">观看</button><select id="buffer" title="观看缓冲"><option value=".14" selected>低延迟</option><option value=".35">均衡</option><option value=".85">抗抖动</option></select><small id="stats"></small><button id="remoteMini" title="置顶小窗 · M"><svg
   class="lucide lucide-picture-in-picture-2"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -350,7 +350,7 @@
   <path d="M3 16v3a2 2 0 0 0 2 2h3" />
   <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
 </svg></button></div>
-<div id="metrics"><div id="idleMsg">暂无观众，已暂停编码</div><div>采集帧率<b id="inFPS">—</b></div><div>预计帧率<b id="outFPS">—</b></div><div>预计延迟<b id="loss">—</b></div><div><span id="rateTitle">编码速率</span><b id="bps">—</b></div><canvas id="trend" width="240" height="64" title="最近 30 秒的编码速率"></canvas></div><form id="chat"><button type="button" id="danToggle" aria-pressed="true" title="隐藏弹幕">弹</button><button id="overlay" type="button" aria-pressed="false" title="在当前显示器顶部显示弹幕，鼠标穿透">游戏上层</button><input class="grow" id="say" maxlength="60" autocomplete="off" placeholder="发一条本机弹幕，按 Enter 发送"><select id="tone" title="弹幕颜色"><option value="#ffffff">白色</option><option value="#80ffdd">薄荷</option><option value="#ffd97c">金色</option><option value="#ff9fc3">粉色</option><option value="#96caff">天蓝</option></select><button class="primary" type="submit">发送</button></form></article>
+<div id="metrics"><div id="idleMsg">暂无观众，已暂停编码</div><div>采集帧率<b id="inFPS">—</b></div><div>预计帧率<b id="outFPS">—</b></div><div>预计延迟<b id="loss">—</b></div><div><span id="rateTitle">编码速率</span><b id="bps">—</b></div><canvas id="trend" width="360" height="132" title="最近 30 秒的编码速率"></canvas></div><form id="chat"><button type="button" id="danToggle" aria-pressed="true" title="隐藏弹幕">弹</button><button id="overlay" type="button" aria-pressed="false" title="在当前显示器顶部显示弹幕，鼠标穿透">置顶</button><input class="grow" id="say" maxlength="60" autocomplete="off" placeholder="发一条本机弹幕，按 Enter 发送"><select id="tone" title="弹幕颜色"><option value="#ffffff">白色</option><option value="#80ffdd">薄荷</option><option value="#ffd97c">金色</option><option value="#ff9fc3">粉色</option><option value="#96caff">天蓝</option></select><button class="primary" type="submit">发送</button></form></article>
 <section class="settings"><h2>画面来源</h2><button id="choose"><svg
   class="lucide lucide-panels-top-left"
   xmlns="http://www.w3.org/2000/svg"
@@ -379,8 +379,8 @@
   stroke-linejoin="round"
 >
   <path d="m6 9 6 6 6-6" />
-</svg></button><h2>画质预设</h2><div id="presets"><button data-p="1080,60,0">流畅</button><button data-p="900,60,0">均衡</button><button data-p="1080,30,0">高清</button></div><small id="policy"></small><label>分辨率上限 / 帧率上限</label><div class="row"><select id="quality"><option value="360" >360p</option><option value="480" >480p</option><option value="540" >540p</option><option value="720" selected>720p</option><option value="900" >900p</option><option value="1080" >1080p</option><option value="1440" >1440p</option><option value="2160" >2160p</option></select><select id="fps"><option value="15" >15 fps</option><option value="24" >24 fps</option><option value="30" >30 fps</option><option value="45" >45 fps</option><option value="50" >50 fps</option><option value="60" selected>60 fps</option><option value="90" >90 fps</option><option value="120" >120 fps</option></select></div><label>视频码率上限</label><select id="rate"><option value="0">自动 · 跟随可用带宽</option><option value="350" >0.35 Mbps</option><option value="550" >0.55 Mbps</option><option value="800" >0.8 Mbps</option><option value="1000" >1 Mbps</option><option value="1200" >1.2 Mbps</option><option value="1500" >1.5 Mbps</option><option value="1800" >1.8 Mbps</option><option value="2200" selected>2.2 Mbps</option><option value="2500" >2.5 Mbps</option><option value="3000" >3 Mbps</option><option value="3600" >3.6 Mbps</option><option value="4500" >4.5 Mbps</option><option value="6000" >6 Mbps</option><option value="8000" >8 Mbps</option><option value="10000" >10 Mbps</option><option value="12000" >12 Mbps</option><option value="16000" >16 Mbps</option><option value="20000" >20 Mbps</option></select>
-<h2>音频电平</h2><label class="toggle"><svg
+</svg></button><h2>画质预设</h2><div id="presets"><button data-p="540,120,0">流畅</button><button data-p="900,60,0">均衡</button><button data-p="1080,30,0">高清</button></div><small id="policy"></small><label>分辨率上限 / 帧率上限</label><div class="row"><select id="quality"><option value="360" >360p</option><option value="480" >480p</option><option value="540" >540p</option><option value="720" selected>720p</option><option value="900" >900p</option><option value="1080" >1080p</option><option value="1440" >1440p</option><option value="2160" >2160p</option></select><select id="fps"><option value="15" >15 fps</option><option value="24" >24 fps</option><option value="30" >30 fps</option><option value="45" >45 fps</option><option value="50" >50 fps</option><option value="60" selected>60 fps</option><option value="90" >90 fps</option><option value="120" >120 fps</option></select></div><label>视频码率上限</label><select id="rate"><option value="0">Auto</option><option value="350" >0.35 Mbps</option><option value="550" >0.55 Mbps</option><option value="800" >0.8 Mbps</option><option value="1000" >1 Mbps</option><option value="1200" >1.2 Mbps</option><option value="1500" >1.5 Mbps</option><option value="1800" >1.8 Mbps</option><option value="2200" selected>2.2 Mbps</option><option value="2500" >2.5 Mbps</option><option value="3000" >3 Mbps</option><option value="3600" >3.6 Mbps</option><option value="4500" >4.5 Mbps</option><option value="6000" >6 Mbps</option><option value="8000" >8 Mbps</option><option value="10000" >10 Mbps</option><option value="12000" >12 Mbps</option><option value="16000" >16 Mbps</option><option value="20000" >20 Mbps</option></select>
+<label class="toggle" title="混合相邻帧，适合低帧率窗口，快速运动可能有重影">插帧<input id="interp" type="checkbox"></label><h2>音频电平</h2><label class="toggle"><svg
   class="lucide lucide-volume-2"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -395,7 +395,7 @@
   <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
   <path d="M16 9a5 5 0 0 1 0 6" />
   <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />
-</svg> 系统声音<input type="checkbox" id="sound"></label><div class="meter"><div id="sysMeter"></div></div><label class="toggle"><svg
+</svg> <span id="soundName">系统声音</span><input type="checkbox" id="sound"></label><div class="meter"><div id="sysMeter"></div></div><label class="toggle"><svg
   class="lucide lucide-mic"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -410,7 +410,7 @@
   <path d="M12 19v3" />
   <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
   <rect x="9" y="2" width="6" height="13" rx="3" />
-</svg> <span id="micLabel">麦克风</span><input type="checkbox" id="mic"></label><div class="meter"><div id="micMeter"></div></div><p id="note">系统声音会包含其他应用的声音。</p><div class="grow"></div>
+</svg> <span id="micLabel">麦克风</span><input type="checkbox" id="mic"></label><div class="meter"><div id="micMeter"></div></div><label class="gain">麦克风增益<input type="range" id="micGain" min="0" max="400" step="5" value="150"><output id="gainValue">150%</output></label><p id="note">系统声音会包含其他应用的声音。</p><div class="grow"></div>
 <div id="share" hidden><small id="count"></small> <small id="throughput"></small></div><div class="row actions"><button id="pause" disabled title="暂停或恢复编码 · P"><svg
   class="lucide lucide-pause"
   xmlns="http://www.w3.org/2000/svg"
@@ -491,7 +491,7 @@
   <rect width="20" height="14" x="2" y="3" rx="2" />
   <line x1="8" x2="16" y1="21" y2="21" />
   <line x1="12" x2="12" y1="17" y2="21" />
-</svg> 整个屏幕</button></div><input id="filter" placeholder="搜索窗口标题" autocomplete="off"><div id="sources"></div><p>点击缩略图开始本地预览。确认画面后再开始测试或共享。</p></dialog>
+</svg> 整个屏幕</button></div><input id="filter" placeholder="搜索窗口标题" autocomplete="off"><div id="sources"></div><div id="audioSources"></div><div class="row pickFooter"><p class="grow" id="pickHint"></p><button id="applySources" class="primary" disabled>确认选择</button></div></dialog>
 <div id="msg" role="status"></div><dialog id="help"><div class="row"><h2 class="grow">快捷键</h2><button id="helpClose"><svg
   class="lucide lucide-x"
   xmlns="http://www.w3.org/2000/svg"
@@ -506,4 +506,4 @@
 >
   <path d="M18 6 6 18" />
   <path d="m6 6 12 12" />
-</svg></button></div><div id="shortcuts"></div></dialog><script src="scene.js"></script><script src="ui.js"></script><script src="servers.js"></script><script src="native.js"></script><script src="tools.js"></script></body></html>
+</svg></button></div><div id="shortcuts"></div></dialog><script src="scene.js"></script><script src="ui.js"></script><script src="servers.js"></script><script src="native.js"></script><script src="room.js"></script><script src="tools.js"></script></body></html>

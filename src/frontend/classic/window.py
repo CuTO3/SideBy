@@ -89,6 +89,8 @@ class Window(QWebEngineView):
         self.overlay = Overlay(self)
         self.animation = QTimer(self)
         self.animation.timeout.connect(self.overlay.update)
+        self.pin_timer = QTimer(self)
+        self.pin_timer.timeout.connect(self.overlay.pin)
         if folder is None:
             folder = Path(QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation))
             self.profile = QWebEngineProfile("classic", QApplication.instance())
@@ -178,14 +180,17 @@ class Window(QWebEngineView):
             self.overlay.enable(args[0])
             if args[0]:
                 self.animation.start(16)
+                self.pin_timer.start(800)
             else:
                 self.animation.stop()
+                self.pin_timer.stop()
             return args[0]
         elif op == "line" and self.overlay.isVisible():
             self.overlay.note(args[0][:100], args[1])
 
     def shutdown(self, *_):
         self.animation.stop()
+        self.pin_timer.stop()
         self.overlay.hide()
         self.bridge.close()
 

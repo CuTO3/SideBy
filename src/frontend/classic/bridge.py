@@ -36,6 +36,8 @@ class Bridge(QObject):
         self.share = self.mic = None
         self.mic_level = 0
         self.mic_thread = None
+        self.mic_gain = 1.5
+        self.interpolate = False
         self.closed = False
         self.preview_id = None
         self.problem.connect(self.failed)
@@ -89,11 +91,29 @@ class Bridge(QObject):
                     self.session.packet(b)
 
             self.mic_thread = media.spawn(
-                media.record, stop, True, packet, lambda e: self.problem.emit(stop, e), level
+                media.record,
+                stop,
+                True,
+                packet,
+                lambda e: self.problem.emit(stop, e),
+                level,
+                lambda: self.mic_gain,
             )
 
-    def capture(self, key, h, f, rate, sound):
+    def selection(self, key, sound):
         source = self.sources.resolve(key)
+        if isinstance(sound, list):
+            keys = key if isinstance(key, list) else [key]
+            inputs = source if isinstance(source, list) else [source]
+            sound = [
+                item["window_hwnd"]
+                for k, item in zip(keys, inputs, strict=True)
+                if k in sound and "window_hwnd" in item
+            ]
+        return source, sound
+
+    def capture(self, key, h, f, rate, sound):
+        source, sound = self.selection(key, sound)
         self.release()
         share = self.share = media.Share(
             source,
@@ -105,6 +125,7 @@ class Bridge(QObject):
             lambda e: self.problem.emit(share, e),
         )
         share.encoding = False
+        share.interpolate = self.interpolate
         share.start()
 
     def preview(self):
@@ -177,6 +198,14 @@ class Bridge(QObject):
                 return self.async_call(seq, self.sources.list, *args)
             elif op == "select":
                 self.capture(*args)
+            elif op == "gain":
+                self.mic_gain = max(0, min(4, float(args[0])))
+            elif op == "switch" and self.share:
+                self.share.switch(*self.selection(*args))
+            elif op == "interpolate":
+                self.interpolate = bool(args[0])
+                if self.share:
+                    self.share.interpolate = self.interpolate
             elif op == "preview":
                 return self.async_call(seq, self.preview)
             elif op == "release":

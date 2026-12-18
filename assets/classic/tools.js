@@ -1,12 +1,12 @@
 paint($('cover'),0)
 window.hold=false;window.sent=0
-let begin=0,pausedAt=0,historyRates=[]
+let begin=0,pausedAt=0,historyRates=[],chartPeer=null
 const presets=[...document.querySelectorAll('[data-p]')]
 const storageKey='studio-display-7'
 function remember(){
  const v=selectMode().join(',')
  presets.forEach(b=>b.classList.toggle('picked',b.dataset.p===v))
- $('policy').textContent=({'1080,60,0':'帧率优先 · 最高 1080p / 60 fps','900,60,0':'均衡 · 最高 900p / 60 fps','1080,30,0':'细节优先 · 最高 1080p / 30 fps'})[v]||($('rate').value==='0'?'自动调整分辨率和帧率':'手动设置 · 受服务器带宽限制')
+ $('policy').textContent=({'540,120,0':'帧率优先 · 最高 540p / 120 fps','900,60,0':'均衡 · 最高 900p / 60 fps','1080,30,0':'细节优先 · 最高 1080p / 30 fps'})[v]||($('rate').value==='0'?'自动调整分辨率和帧率':'手动设置 · 受服务器带宽限制')
  localStorage.setItem(storageKey,v)
 }
 function setPreset(v){
@@ -27,8 +27,8 @@ function updateTools(){
  monitor(feed?.getVideoTracks()[0]);const test=!!stream,demo=chosen?.[0]==='demo'
  if(test&&!begin){begin=performance.now();historyRates=[]}
  if(!test){begin=0;pausedAt=0;window.hold=false}
- $('sound').disabled=test||demo
- if(remoteID)$('note').textContent='点击开始共享后房间成员可观看。麦克风独立发送，系统声音可能回传语音。';else if(demo)$('note').textContent='样片仅含画面。麦克风仅作输入检测。'
+ $('sound').disabled=demo;refreshControls()
+ if(String(chosen?.[0]).startsWith('window:'))$('note').textContent='在画面来源中勾选应用声音。同一进程的窗口会一起收音。';else if(remoteID)$('note').textContent='点击开始共享后房间成员可观看。麦克风独立发送，系统声音可能回传语音。';else if(demo)$('note').textContent='样片仅含画面。麦克风仅作输入检测。'
  $('pause').disabled=!test
  $('pause').innerHTML=window.hold?'<span>继续</span>':pauseIcon
  $('mini').disabled=!feed;$('remoteMini').disabled=!remoteID&&!test
@@ -43,10 +43,10 @@ window.updateTools=updateTools
 $('pause').onclick=()=>{
  if(!stream)return
  if(!window.hold){
- pausedAt=performance.now();window.hold=true;haltRecord();player.pause()
+ pausedAt=performance.now();window.hold=true;haltRecord();if(!remoteID)player.pause()
  }else{
  begin+=performance.now()-pausedAt;pausedAt=0;window.hold=false
- clear();record()
+ if(!remoteID)clear();record()
  }
  state()
 }
@@ -108,13 +108,11 @@ setInterval(()=>{
  let seconds=Math.floor(((pausedAt||now)-begin)/1000)
  $('clock').textContent=[Math.floor(seconds/60),seconds%60].map(x=>String(x).padStart(2,'0')).join(':')
  }
- historyRates.push(stream&&viewers?rate:remoteID&&watching?parseFloat($('bps').textContent)||0:0)
+ const peer=isViewer()?watchTarget:null
+ if(peer!==chartPeer){chartPeer=peer;historyRates=[]}
+ historyRates.push(isViewer()?parseFloat($('bps').textContent)||0:stream&&viewers?rate:remoteID&&watching?parseFloat($('bps').textContent)||0:0)
  if(historyRates.length>30)historyRates.shift()
- const g=$('trend').getContext('2d'),max=Math.max(1,...historyRates)*1.12
- g.clearRect(0,0,240,64);g.beginPath()
- g.moveTo(0,60);historyRates.forEach((v,i)=>g.lineTo(240-(historyRates.length-1-i)*8,60-v*56/max))
- g.strokeStyle=stream||watching?'#51dfbf':'#434961';g.lineWidth=3;g.stroke()
- g.lineTo(240,64);g.lineTo(0,64);g.fillStyle='#5ce0c01c';g.fill()
+ drawChart(historyRates)
 },1000)
 updateTools()
 
@@ -134,7 +132,7 @@ labels()
 
 let above=false
 function setLayer(v){
- above=v;$('overlay').setAttribute('aria-pressed',String(v));$('overlay').textContent=v?'上层已开':'游戏上层'
+ above=v;$('overlay').setAttribute('aria-pressed',String(v));$('overlay').textContent=v?'已置顶':'置顶'
 }
 function disableLayer(){setLayer(false);call('layer',false)}
 on('overlay',async()=>{
@@ -143,7 +141,7 @@ on('overlay',async()=>{
  setLayer(v)
  if(v){
  toggleDan(true);cleanDan()
- await call('line','游戏上层弹幕已开启','#80ffdd')
+ await call('line','置顶弹幕已开启','#80ffdd')
  msg('当前显示器顶部显示弹幕 · 再点一次关闭')
  }
 })
