@@ -29,14 +29,14 @@ py -3.12 -m venv .venv
 
 ## 实现与限制
 
-- assets/classic 保留 0.7.1 页面、CSS、图标和交互，src/classic 使用 PySide6 的 Qt WebEngine 显示内置界面并通过 Qt WebChannel 调用 Python。程序不依赖 Electron、浏览器窗口或本地 HTTP 服务。src/frontend 保留第一版测试界面模块和复用的置顶弹幕组件。src/services 管理服务器档案、窗口枚举、TLS 连接和协议校验，src/core/media 负责 Windows Graphics Capture、WASAPI、WebM VP8 和 Opus，src/backend 处理房间与中转。assets 下是主题和图标，配置位于 var/config/src 对应目录。日志由 src/utils/logs.py 轮转。
+- assets/classic 保留 0.7.1 页面、CSS、图标和交互，src/frontend/classic 使用 PySide6 的 Qt WebEngine 显示内置界面并通过 Qt WebChannel 调用 Python。程序不依赖 Electron、浏览器窗口或本地 HTTP 服务。src/frontend 保留第一版测试界面模块和复用的置顶弹幕组件。src/services 管理服务器档案、窗口枚举、TLS 连接和协议校验，src/core/media 负责 Windows Graphics Capture、WASAPI、WebM VP8 和 Opus，src/backend 处理房间与中转。assets 下是主题和图标，配置位于 var/config/src 对应目录。日志由 src/utils/logs.py 轮转。
 - TLS 1.3 和 Token 证书指纹用于客户端与中转之间的验证。中转能读取媒体内容。本版仍使用房间密码和服务器 Token，未加入分级账号。真实窗口和屏幕由 Python 采集并用 CPU 编码。内置动态样片沿用页面的 MediaRecorder。播放和语音解码由内置渲染器处理。旧版协议的互通性需单独验收。弹幕需要两端使用新版。
 - 画质预设选择不同分辨率和帧率上限。自动码率按分辨率设定目标，受中转预算和拥塞反馈限制。帧率和带宽不保证跑满。观众帧率取最近反馈的播放帧率均值。缺少反馈时可能显示估算值。延迟由网络往返时间和播放器缓冲估算。离线回放指标不包含网络。真实来源的本地预览使用独立低频图像流，观众收到单独编码的 WebM。
 - Python 版暂不替换线上服务。不要上传身份文件、Token、账户、日志或个人配置。
 
 ## 构建和验证
 
-在 Windows 的开发环境下运行
+直接在仓库根目录运行。前端在 src/frontend，服务端在 src/backend，音视频在 src/core/media。源码模块对应的参数位于 var/config 下的同路径 TOML 文件。构建缓存位于 var/cache，生成的客户端和中转程序位于 dist。运行版和 history 目录独立保留，不会被构建脚本更新。
 
 ~~~powershell
 .\.venv\Scripts\ruff.exe check .

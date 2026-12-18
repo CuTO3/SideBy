@@ -19,8 +19,11 @@ token.txt
 *.zip
 *.pyd
 *.dll
-
-
+/运行版/
+/history/
+/目录说明.txt
+/*.lnk
+servers.json
 node_modules/
 accounts.json
 *.key

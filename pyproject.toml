@@ -16,7 +16,10 @@ package = false
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+cache_dir = "var/cache/pytest"
 
 [tool.ruff]
+cache-dir = "var/cache/ruff"
+extend-exclude = ["运行版", "history", "var/cache", "var/temp"]
 target-version = "py312"
 line-length = 100
