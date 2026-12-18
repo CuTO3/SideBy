@@ -4,10 +4,11 @@ import logging
 import threading
 import tomllib
 from collections.abc import Callable
-from pathlib import Path
+
+from src.utils.paths import config_for
 
 log = logging.getLogger(__name__)
-path = Path(__file__).resolve().parents[3] / "var/config/src/core/media/runtime.toml"
+path = config_for(__file__)
 try:
     settings = tomllib.loads(path.read_text(encoding="utf-8"))
 except (OSError, ValueError):

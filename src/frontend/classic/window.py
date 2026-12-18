@@ -18,10 +18,10 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import QApplication
 
 from src.frontend.widgets import Overlay
+from src.utils.paths import ROOT, config_for
 
 from .bridge import Bridge
 
-ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets/classic"
 LOG = logging.getLogger(__name__)
 
@@ -37,7 +37,7 @@ def sizes():
     }
     try:
         values = tomllib.loads(
-            (ROOT / "var/config/src/classic/window.toml").read_text(encoding="utf-8-sig")
+            config_for(__file__, "src/classic/window.toml").read_text(encoding="utf-8-sig")
         )
         if set(values) != set(defaults) or not all(
             type(i) is int and 180 <= i <= 7680 for i in values.values()

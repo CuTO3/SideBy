@@ -6,7 +6,9 @@ import tomllib
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-CONFIG = Path(__file__).resolve().parents[2] / "var/config/src/backend/relay.toml"
+from src.utils.paths import config_for
+
+CONFIG = config_for(__file__, "src/backend/relay.toml")
 LOG = logging.getLogger(__name__)
 
 

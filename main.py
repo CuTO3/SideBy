@@ -11,7 +11,7 @@ def main() -> int:
     setup("client")
     from PySide6.QtWidgets import QApplication
 
-    from src.classic.window import Window
+    from src.frontend.classic.window import Window
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--smoke", type=Path, help="只使用原版内置雪山样片，写入一个全新的截图目录")
@@ -20,7 +20,7 @@ def main() -> int:
     app.setApplicationName("SidebyClassic")
     app.setOrganizationName("Sideby")
     if args.smoke:
-        from src.classic.smoke import check
+        from src.frontend.classic.smoke import check
 
         return check(app, args.smoke)
     win = Window()

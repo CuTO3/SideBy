@@ -13,11 +13,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from src.utils.paths import config_for
+
 from .protocol import MAX_FRAME, ProtocolError, read, valid, write
 
 __all__ = ["Link", "connect", "read", "write"]
 log = logging.getLogger(__name__)
-CONFIG_PATH = Path(__file__).resolve().parents[2] / "var/config/src/services/link.toml"
+CONFIG_PATH = config_for(__file__)
 
 
 @dataclass(frozen=True)

@@ -11,8 +11,8 @@ from tempfile import TemporaryDirectory
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from src.classic.smoke import Driver
-from src.classic.window import Window
+from src.frontend.classic.smoke import Driver
+from src.frontend.classic.window import Window
 
 
 def test_pair_classic(monkeypatch):

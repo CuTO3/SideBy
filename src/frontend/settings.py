@@ -1,14 +1,11 @@
 """界面默认值与可覆盖的显示设置。"""
 
 import logging
-import sys
 import tomllib
 from dataclasses import dataclass, fields
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-ASSETS = ROOT / "assets"
-RELATIVE = Path("var/config/src/frontend/settings.toml")
+from src.utils.paths import ASSETS, config_for
 
 
 @dataclass(frozen=True)
@@ -67,6 +64,5 @@ def load(path: Path) -> Settings:
         return Settings()
 
 
-override = Path(sys.executable).parent / RELATIVE
-cfg = load(override if getattr(sys, "frozen", False) and override.exists() else ROOT / RELATIVE)
+cfg = load(config_for(__file__))
 STYLE = (ASSETS / "styles/dark.qss").read_text(encoding="utf-8")
