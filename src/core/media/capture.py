@@ -9,10 +9,10 @@ from collections.abc import Callable
 import av
 import cv2
 
-from . import audio
-from .composite import Smooth, compose
+from . import audio, desktop
+from .composite import Smooth, compose, fit
 from .runtime import CAPTURE_TIMEOUT, MAX_FPS, PREVIEW_FPS, spawn
-from .video import Mux
+from .video import AudioMux, Mux
 
 log = logging.getLogger(__name__)
 type Source = dict[str, int] | list[dict[str, int]]
@@ -21,7 +21,7 @@ type Sound = bool | list[int]
 
 def _selection(source: Source, sound: Sound):
     inputs = source if isinstance(source, list) else [source]
-    if not 1 <= len(inputs) <= 4:
+    if len(inputs) > 4 or (not inputs and not sound):
         raise ValueError("最多可同时共享四个窗口")
     handles = set()
     for item in inputs:
@@ -35,8 +35,8 @@ def _selection(source: Source, sound: Sound):
         elif key != "monitor_index" or len(inputs) != 1:
             raise ValueError("多选仅支持不同的应用窗口")
     if isinstance(sound, list):
-        if not all(type(hwnd) is int and hwnd in handles for hwnd in sound):
-            raise ValueError("音频窗口不在本次共享范围内")
+        if len(sound) > 4 or not all(type(hwnd) is int and hwnd > 0 for hwnd in sound):
+            raise ValueError("请选择最多四个有效音频窗口")
         sound = list(dict.fromkeys(sound)) or False
     elif not isinstance(sound, bool):
         raise TypeError("请选择音频来源")
@@ -62,6 +62,7 @@ class Share:
         self.preview = None
         self.encoding = True
         self.interpolate = False
+        self.muted = False
         self.level = 0.0
         self.mode = (height, fps)
         self.frames = self.sent = self.captures = self.interpolated = 0
@@ -150,6 +151,8 @@ class Share:
 
         def sound_frame(pcm):
             if active():
+                if self.muted:
+                    pcm = pcm * 0
                 self.level = float(abs(pcm).max())
                 samples.append(pcm)
 
@@ -163,14 +166,40 @@ class Share:
             elif sound:
                 audio_thread = spawn(audio.record_sources, done, sound, sound_frame, fail)
 
+            if not sources:
+                while active():
+                    if not self.encoding or self.refresh.is_set():
+                        self.refresh.clear()
+                        if mux:
+                            mux.close()
+                            mux = None
+                    if not self.encoding:
+                        samples.clear()
+                        done.wait(0.02)
+                        continue
+                    if not samples:
+                        done.wait(0.005)
+                        continue
+                    if mux is None:
+                        mux = AudioMux(send)
+                    mux.frame(samples.popleft())
+                return
+
+            handles = [x["window_hwnd"] for x in sources if "window_hwnd" in x]
+            layout = last_layout = None
+            next_layout = 0
             started = time.monotonic()
             next_frame = started
             last_preview = 0.0
+            last_preview_image = None
             last_inputs = raw = previous = old_height = None
             smoother = Smooth()
             while active():
                 now = time.monotonic()
                 current = frames.copy()
+                if handles and now >= next_layout:
+                    layout = desktop.layout(handles)
+                    next_layout = now + 1 / PREVIEW_FPS
                 if any(im is None for im in current):
                     if now - started > CAPTURE_TIMEOUT:
                         raise RuntimeError("未获取到画面，请检查所选窗口是否可见")
@@ -179,17 +208,24 @@ class Share:
                 height, fps = self.mode
                 fps = min(MAX_FPS, max(1, fps))
                 if (
-                    old_height != height
+                    layout != last_layout
+                    or old_height != height
                     or last_inputs is None
                     or any(a is not b for a, b in zip(current, last_inputs, strict=True))
                 ):
-                    raw = compose(current, height)
+                    raw = (
+                        compose(current, height, layout)
+                        if layout
+                        else fit(current[0], int(height * 16 / 9), height)
+                    )
+                    last_layout = layout
                     old_height = height
                     last_inputs = current
                 image = smoother.apply(raw, now, fps) if self.interpolate else raw
                 if image is not raw:
                     self.interpolated += 1
-                if now - last_preview >= 0.95 / PREVIEW_FPS:
+                if image is not last_preview_image and now - last_preview >= 0.95 / PREVIEW_FPS:
+                    last_preview_image = image
                     preview = cv2.cvtColor(image, cv2.COLOR_BGRA2RGB)
                     if active():
                         self.preview = preview

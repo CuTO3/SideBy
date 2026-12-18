@@ -25,6 +25,7 @@ class Bridge(QObject):
     problem = Signal(object, str)
     video = Signal(object, bytes)
     completed = Signal(int, object, str)
+    resolved = Signal(int, object, object, object)
 
     def __init__(self, window, folder: Path):
         super().__init__(window)
@@ -43,6 +44,8 @@ class Bridge(QObject):
         self.problem.connect(self.failed)
         self.video.connect(self.forward)
         self.completed.connect(self.reply)
+        self.resolved.connect(self.apply_selection)
+        self.pending_selection = None
 
     def notify(self, data):
         if self.closed:
@@ -69,6 +72,7 @@ class Bridge(QObject):
             self.notify(["micError", reason])
 
     def release(self):
+        self.pending_selection = None
         if self.share:
             self.share.stop.set()
             self.share = None
@@ -101,19 +105,56 @@ class Bridge(QObject):
             )
 
     def selection(self, key, sound):
-        source = self.sources.resolve(key)
+        source = [] if key == [] else self.sources.resolve(key)
         if isinstance(sound, list):
-            keys = key if isinstance(key, list) else [key]
-            inputs = source if isinstance(source, list) else [source]
-            sound = [
-                item["window_hwnd"]
-                for k, item in zip(keys, inputs, strict=True)
-                if k in sound and "window_hwnd" in item
-            ]
+            items = self.sources.resolve(sound)
+            items = items if isinstance(items, list) else [items]
+            if any("window_hwnd" not in item for item in items):
+                raise ValueError("请选择应用声音")
+            sound = [item["window_hwnd"] for item in items]
         return source, sound
 
-    def capture(self, key, h, f, rate, sound):
-        source, sound = self.selection(key, sound)
+    def resolve_selection(self, seq, key, *params):
+        """在工作线程核对当前窗口身份，避免枚举窗口阻塞点击。"""
+        token = self.pending_selection = object()
+        *mode, sound = params
+
+        def resolve():
+            try:
+                sources = self.selection(key, sound)
+                if not self.closed:
+                    self.resolved.emit(seq, token, mode, sources)
+            except ValueError as exc:
+                self.completed.emit(seq, None, str(exc))
+            except Exception:
+                log.exception("核对共享来源失败")
+                self.completed.emit(seq, None, "读取来源失败，请重新选择")
+
+        media.spawn(resolve)
+
+    def apply_selection(self, seq, token, mode, sources):
+        if self.closed:
+            return
+        if token is not self.pending_selection:
+            return self.reply(seq, None, "来源选择已取消")
+        self.pending_selection = None
+        source, sound = sources
+        try:
+            if mode:
+                self.capture(source, *mode, sound)
+            elif self.share:
+                self.share.switch(source, sound)
+                self.share.muted = False
+            else:
+                raise ValueError("共享已结束")
+        except ValueError as exc:
+            return self.reply(seq, None, str(exc))
+        except Exception:
+            log.exception("切换共享来源失败")
+            return self.reply(seq, None, "无法切换来源")
+        self.reply(seq)
+
+    def capture(self, source, h, f, rate, sound):
         self.release()
         share = self.share = media.Share(
             source,
@@ -134,11 +175,13 @@ class Bridge(QObject):
         frame = share.preview if share else None
         if frame is None or frame is self.preview_id:
             return None
+        self.preview_id = frame
+        if frame.shape[1] > 960:
+            frame = cv2.resize(frame, (960, max(1, round(frame.shape[0] * 960 / frame.shape[1]))))
         ok, buf = cv2.imencode(
             ".jpg", cv2.cvtColor(frame, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 85]
         )
         if ok and share is self.share:
-            self.preview_id = frame
             return base64.b64encode(buf).decode()
 
     def async_call(self, seq, fn, *args):
@@ -196,12 +239,12 @@ class Bridge(QObject):
                 self.session.command(*args)
             elif op == "sources":
                 return self.async_call(seq, self.sources.list, *args)
-            elif op == "select":
-                self.capture(*args)
+            elif op in ("select", "switch"):
+                return self.resolve_selection(seq, *args)
             elif op == "gain":
                 self.mic_gain = max(0, min(4, float(args[0])))
-            elif op == "switch" and self.share:
-                self.share.switch(*self.selection(*args))
+            elif op == "muteMedia" and self.share:
+                self.share.muted = bool(args[0])
             elif op == "interpolate":
                 self.interpolate = bool(args[0])
                 if self.share:

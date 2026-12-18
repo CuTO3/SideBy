@@ -111,10 +111,13 @@ def test_composition_and_interpolation():
     from src.core.media.composite import Smooth, compose
 
     images = [np.full((90, 160, 4), value, np.uint8) for value in [10, 20, 30, 40]]
-    result = compose(images, 180)
+    layout = ((-320, 0, 0, 180), ((0, (-340, 0, -180, 90)), (1, (-220, 40, -60, 130))))
+    result = compose(images[:2], 180, layout)
     assert result.shape == (180, 320, 4)
-    assert result[45::90, 80::160, 0].tolist() == [[10, 20], [30, 40]]
-    assert compose(images[:3], 180)[135, 160, 0] == 30
+    assert result[0, 0, 0] == 10
+    assert result[50, 120, 0] == 20
+    assert result[150, 120, 0] == 0
+    assert not compose(images[:1], 180, (layout[0], ())).any()
     smooth = Smooth()
     assert smooth.apply(images[0], 0, 60) is images[0]
     assert smooth.apply(images[1], 1 / 30, 60)[0, 0, 0] == 15
@@ -156,6 +159,11 @@ def test_switch_preserves_paused_state(monkeypatch):
             time.sleep(0.01)
         assert share.preview is not None
 
+    from src.core.media import desktop
+
+    monkeypatch.setattr(
+        desktop, "layout", lambda handles: ((0, 0, 160, 90), ((0, (0, 0, 160, 90)),))
+    )
     monkeypatch.setattr(windows_capture, "WindowsCapture", Fake)
     inputs = [{"window_hwnd": i} for i in (1, 2)]
     packets, errors = [], []
@@ -171,7 +179,7 @@ def test_switch_preserves_paused_state(monkeypatch):
         assert opened == [1, 2, 2]
         assert not share.encoding and not packets
         with pytest.raises(ValueError):
-            share.switch(inputs, [3])
+            share.switch(inputs, [0])
     finally:
         share.stop.set()
         share.thread.join(3)

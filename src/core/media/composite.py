@@ -12,26 +12,29 @@ def fit(image: np.ndarray, width: int, height: int) -> np.ndarray:
     return image if size == (w, h) else cv2.resize(image, size, interpolation=cv2.INTER_LINEAR)
 
 
-def compose(images: list[np.ndarray], height: int) -> np.ndarray:
-    """两路采用左右或上下布局，三到四路采用两行布局。"""
-    width = int(height * 16 / 9) // 2 * 2
-    if len(images) == 1:
-        return fit(images[0], width, height)
-    h = height // 2 * 2
-    canvas = np.zeros((h, width, 4), np.uint8)
-    stacked = len(images) == 2 and all(im.shape[1] > im.shape[0] * 16 / 9 for im in images)
-    cols = 1 if stacked else 2
-    rows = (len(images) + cols - 1) // cols
-    cell_h, cell_w = h // rows, width // cols
-    for i, image in enumerate(images):
-        row, col = divmod(i, cols)
-        tile = fit(image, cell_w, cell_h)
-        th, tw = tile.shape[:2]
-        x = col * cell_w + (cell_w - tw) // 2
-        if len(images) == 3 and i == 2:
-            x = (width - tw) // 2
-        y = row * cell_h + (cell_h - th) // 2
-        canvas[y : y + th, x : x + tw] = tile
+def compose(images: list[np.ndarray], height: int, layout) -> np.ndarray:
+    """在黑底上按真实桌面位置裁剪并叠放授权窗口。"""
+    (left, top, right, bottom), layers = layout
+    scale = min(1.0, height / (bottom - top), height * 16 / 9 / (right - left))
+    h, w = (max(2, int(length * scale) // 2 * 2) for length in (bottom - top, right - left))
+    canvas = np.zeros((h, w, 4), np.uint8)
+    for index, (x, y, r, b) in layers:
+        image = images[index]
+        if r <= x or b <= y or image is None:
+            continue
+        x0, y0 = max(left, x), max(top, y)
+        x1, y1 = min(right, r), min(bottom, b)
+        if x1 <= x0 or y1 <= y0:
+            continue
+        ih, iw = image.shape[:2]
+        crop = image[
+            int((y0 - y) * ih / (b - y)) : round((y1 - y) * ih / (b - y)),
+            int((x0 - x) * iw / (r - x)) : round((x1 - x) * iw / (r - x)),
+        ]
+        dx, ex = (round((v - left) * w / (right - left)) for v in (x0, x1))
+        dy, ey = (round((v - top) * h / (bottom - top)) for v in (y0, y1))
+        if ex > dx and ey > dy and crop.size:
+            canvas[dy:ey, dx:ex] = cv2.resize(crop, (ex - dx, ey - dy))
     return canvas
 
 

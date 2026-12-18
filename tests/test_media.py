@@ -1,5 +1,6 @@
 """纯合成媒体测试，不打开真实设备。"""
 
+import io
 import threading
 import time
 from collections import deque
@@ -11,6 +12,25 @@ import pytest
 
 from src.core.media import Mixer, Mux, Player, Share, Voice
 from src.core.media.runtime import BLOCK, SAMPLE_RATE, SLICE, option, settings
+
+
+def test_audio_only_webm():
+    """验证纯声音不发送视频轨，传输标志仍能通过原中转协议。"""
+    from src.core.media.video import AudioMux
+    from src.services.protocol import valid
+
+    packets = []
+    mux = AudioMux(packets.append)
+    for _ in range(12):
+        mux.frame(tone())
+    mux.close()
+    assert packets[0].startswith(bytes([1, 1]))
+    assert b"SidebyAudioOnly" in packets[0][:1026]
+    assert all(valid(p) for p in packets)
+    with av.open(io.BytesIO(b"".join(p[2:] for p in packets))) as demux:
+        assert not demux.streams.video
+        assert len(demux.streams.audio) == 1
+        assert max(np.max(abs(frame.to_ndarray())) for frame in demux.decode()) > 0.1
 
 
 def tone():
@@ -106,6 +126,11 @@ def test_share_synthetic(monkeypatch):
         def stop(self):
             stopped.set()
 
+    from src.core.media import desktop
+
+    monkeypatch.setattr(
+        desktop, "layout", lambda handles: ((0, 0, 320, 180), ((0, (0, 0, 320, 180)),))
+    )
     monkeypatch.setattr(windows_capture, "WindowsCapture", Capture)
     packets, errors = [], []
     share = Share({"window_hwnd": 7}, 180, 60, 500, False, packets.append, errors.append)

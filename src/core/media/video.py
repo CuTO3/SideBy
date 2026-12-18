@@ -25,6 +25,37 @@ log = logging.getLogger(__name__)
 WEBM_TIME_BASE = Fraction(1, 1000)
 
 
+class AudioMux:
+    """纯声音仍使用原协议的有声标志，在 WebM 标题中注明无视频轨。"""
+
+    def __init__(self, output: Callable):
+        self.output = output
+        self.first = True
+        self.samples = 0
+        self.container = av.open(
+            self, "w", format="webm", options={"live": "1", "cluster_time_limit": str(CLUSTER_MS)}
+        )
+        self.container.metadata["title"] = "SidebyAudioOnly"
+        self.track = self.container.add_stream("libopus", rate=SAMPLE_RATE)
+        self.track.codec_context.layout = "stereo"
+        self.track.codec_context.bit_rate = SYSTEM_RATE
+
+    def write(self, data):
+        self.output(bytes([int(self.first), 1]) + data)
+        self.first = False
+        return len(data)
+
+    def frame(self, pcm: np.ndarray):
+        for packet in self.track.encode(audio_frame(pcm, self.samples)):
+            self.container.mux(packet)
+        self.samples += len(pcm)
+
+    def close(self):
+        for packet in self.track.encode(None):
+            self.container.mux(packet)
+        self.container.close()
+
+
 class Mux:
     """将 VP8 视频和可选的 Opus 系统声音封装为连续 WebM 流。"""
 
